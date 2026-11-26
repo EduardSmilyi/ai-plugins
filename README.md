@@ -1,6 +1,6 @@
 # claude-local-agent
 
-A Claude Code skill (`local-agent`) that runs local-LLM agents alongside cloud models. The cloud session plans and reviews; scoped work goes to a second Claude Code process that talks to your local model.
+A Claude Code plugin (`local-agent`) that runs local-LLM agents alongside cloud models. The cloud session plans and reviews; scoped work goes to a second Claude Code process that talks to your local model.
 
 Windows, Linux and macOS.
 
@@ -26,7 +26,23 @@ The built-in Agent tool cannot use the local model, so a worker is always a sepa
 
 ## Install
 
-Run one line in your own terminal. It downloads the repository, runs setup and removes the download. No clone or git is needed.
+### From Claude Code
+
+Add the marketplace and install the plugin, here or from the `/plugin` menu:
+
+```powershell
+claude plugin marketplace add EduardSmilyi/claude-local-agent
+```
+
+```powershell
+claude plugin install local-agent@claude-local-agent
+```
+
+Start a new session and run `/local-agent:setup`. It installs `claude-local`, then gives you a line to run in your own terminal for the settings dialog.
+
+### One line
+
+This does the same from your terminal, including the dialog.
 
 Windows (PowerShell):
 
@@ -42,46 +58,47 @@ curl -fsSL https://raw.githubusercontent.com/EduardSmilyi/claude-local-agent/mai
 
 This runs code straight from the `main` branch. Read the scripts first if you do not trust the source.
 
-To pass options:
-
-```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/EduardSmilyi/claude-local-agent/main/scripts/install.ps1))) -Configure
-```
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/EduardSmilyi/claude-local-agent/main/scripts/install.sh | bash -s -- --configure
-```
-
-From a clone, run `powershell -ExecutionPolicy Bypass -File scripts/setup.ps1` or `bash scripts/setup.sh` instead.
-
-Setup installs three things:
+### What gets installed
 
 | What | Where |
 | :--- | :--- |
+| `local-agent` skill and commands | The plugin, managed by Claude Code |
 | `claude-local` | The folder that holds `claude`, so it is already on `PATH` |
-| `local-agent` skill | `~/.claude/skills/local-agent/` |
 | Settings | `~/.claude/local-agent/settings.json` |
 
-It then asks for the server URL, token (hidden), model, context window and max output. `CLAUDE_CONFIG_DIR` replaces `~/.claude` if you set it. `PATH` is never changed.
+The dialog asks for the server URL, token (hidden), model, context window and max output. `CLAUDE_CONFIG_DIR` replaces `~/.claude` if you set it. `PATH` is never changed.
 
-| Option (Windows / Linux, macOS) | Effect |
+| Setup option (Windows / Linux, macOS) | Effect |
 | :--- | :--- |
 | `-Configure` / `--configure` | Ask for the settings again |
 | `-InstallDir <dir>` / `--install-dir <dir>` | Put `claude-local` somewhere else, for example when the folder of `claude` is not writable |
+| `-Uninstall` / `--uninstall` | Remove `claude-local` |
 
-To update, run the install line again (or pull and run setup). Replaced files are kept with a `.bak` suffix.
+## Update
 
-### Upgrading from the `local-worker` plugin
-
-Remove the plugin, then run setup. Setup moves `~/.claude/settings-local.json` to the new location.
+Update the plugin, then run `/local-agent:setup` to refresh `claude-local`.
 
 ```powershell
-claude plugin uninstall local-worker@local-worker-tools
+claude plugin marketplace update claude-local-agent
 ```
 
 ```powershell
-claude plugin marketplace remove local-worker-tools
+claude plugin update local-agent@claude-local-agent
 ```
+
+## Remove
+
+Removing a plugin leaves files outside it, so run `/local-agent:uninstall` first. Then:
+
+```powershell
+claude plugin uninstall local-agent@claude-local-agent
+```
+
+```powershell
+claude plugin marketplace remove claude-local-agent
+```
+
+The settings file stays in `~/.claude/local-agent`. Delete it yourself if you no longer need the token.
 
 ## Configuration
 
@@ -128,11 +145,13 @@ The [skill](skills/local-agent/SKILL.md) describes permissions, background sessi
 
 | Path | Purpose |
 | :--- | :--- |
+| `.claude-plugin` | Plugin and marketplace manifests |
+| `commands` | `/local-agent:setup` and `/local-agent:uninstall` |
 | `skills/local-agent` | The skill: when and how to delegate |
 | `scripts/claude-local.ps1` | The wrapper for Windows |
 | `scripts/claude-local` | The wrapper for Linux and macOS |
 | `scripts/setup.ps1`, `scripts/setup.sh` | Setup |
-| `scripts/install.ps1`, `scripts/install.sh` | Download and run setup |
+| `scripts/install.ps1`, `scripts/install.sh` | One-line install |
 | `settings.template.json` | Settings template |
 
 ## Limitations

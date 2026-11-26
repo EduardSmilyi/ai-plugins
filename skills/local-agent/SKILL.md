@@ -11,12 +11,7 @@ The built-in Agent tool cannot use the local model: its subagents run on this se
 
 ## Setup
 
-Setup asks for a token, so the user runs it in their own terminal. Do not run it for them or collect these values in chat.
-
-- Windows: `irm https://raw.githubusercontent.com/EduardSmilyi/claude-local-agent/main/scripts/install.ps1 | iex`
-- Linux and macOS: `curl -fsSL https://raw.githubusercontent.com/EduardSmilyi/claude-local-agent/main/scripts/install.sh | bash`
-
-Running it again updates the installed files. From a clone of the repository, `scripts/setup.ps1 -Configure` or `bash scripts/setup.sh --configure` asks for the settings again.
+Ask the user to run `/local-agent:setup`. The settings dialog asks for a token, so they run that part in their own terminal. Do not collect those values in chat. `/local-agent:uninstall` removes the command again.
 
 ## What to delegate
 
@@ -80,8 +75,8 @@ Never ask a worker to do something that was denied or blocked in this session.
 
 | Symptom | Check |
 | :--- | :--- |
-| `claude-local` not found | Run the setup script. |
-| `401 missing or wrong API key` | The installed launcher must remove `CLAUDE_CODE_ENTRYPOINT`. Run the setup script to update it. Otherwise check the token with `-Configure`. |
+| `claude-local` not found | Run `/local-agent:setup`. |
+| `401 missing or wrong API key` | The installed launcher must remove `CLAUDE_CODE_ENTRYPOINT`. Run `/local-agent:setup` to update it. Otherwise re-enter the token with the setup dialog. |
 | `settings file not found` | `~/.claude/local-agent/settings.json`, or the `CLAUDE_LOCAL_SETTINGS` override. |
 | `Auto mode can't check actions in this session` | The worker started in auto mode. Stop it and set `--permission-mode`. |
 | Connection errors | The local server in `ANTHROPIC_BASE_URL` is not running. |

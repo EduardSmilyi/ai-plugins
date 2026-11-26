@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Downloads claude-local-agent from GitHub and runs its setup on Linux and macOS.
+# Installs the local-agent plugin and runs its setup on Linux and macOS.
 #
 #   curl -fsSL https://raw.githubusercontent.com/EduardSmilyi/claude-local-agent/main/scripts/install.sh | bash
 #
 # Options are those of setup.sh, passed after `bash -s --`.
-# No clone or git is needed. The download is removed afterwards.
+# Adds this repository as a plugin marketplace, installs the plugin, then
+# downloads the repository, runs setup and removes the download.
 
 set -eu -o pipefail
 
@@ -18,6 +19,11 @@ main() {
         echo 'install: download failed.' >&2
         exit 1
     }
+
+    # `add` succeeds if the marketplace is already there; `update` refreshes it.
+    claude plugin marketplace add EduardSmilyi/claude-local-agent </dev/null
+    claude plugin marketplace update claude-local-agent </dev/null
+    claude plugin install local-agent@claude-local-agent </dev/null
 
     # With `curl | bash`, stdin is this script. Give setup the terminal so that
     # it can ask its questions.

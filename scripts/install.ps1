@@ -1,11 +1,12 @@
 <#
 .SYNOPSIS
-    Downloads claude-local-agent from GitHub and runs its setup on Windows.
+    Installs the local-agent plugin and runs its setup on Windows.
 
 .DESCRIPTION
     irm https://raw.githubusercontent.com/EduardSmilyi/claude-local-agent/main/scripts/install.ps1 | iex
 
-    No clone or git is needed. The download is removed afterwards.
+    Adds this repository as a plugin marketplace, installs the plugin, then
+    downloads the repository, runs setup and removes the download.
     Linux and macOS use install.sh.
 
 .PARAMETER Configure
@@ -45,6 +46,16 @@ param(
             Select-Object -First 1
         if (-not $setup) {
             throw 'install: the download does not contain scripts/setup.ps1.'
+        }
+
+        # `add` succeeds if the marketplace is already there; `update` refreshes it.
+        foreach ($step in 'marketplace add EduardSmilyi/claude-local-agent',
+            'marketplace update claude-local-agent',
+            'install local-agent@claude-local-agent') {
+            & claude plugin @($step -split ' ')
+            if ($LASTEXITCODE -ne 0) {
+                throw "install: 'claude plugin $step' failed."
+            }
         }
 
         $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $setup)

@@ -1,0 +1,6 @@
+{
+  "name": "local-agent",
+  "description": "Run local-LLM Claude Code agents alongside cloud models (Windows, Linux, macOS).",
+  "repository": "https://github.com/EduardSmilyi/claude-local-agent",
+  "license": "MIT"
+}

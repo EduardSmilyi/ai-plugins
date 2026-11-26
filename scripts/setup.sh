@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Installs claude-local and the local-agent skill on Linux and macOS.
+# Installs claude-local and its settings on Linux and macOS.
 #
-#   bash scripts/setup.sh [--configure] [--install-dir DIR]
+#   bash scripts/setup.sh [--configure] [--uninstall] [--install-dir DIR]
 #
-# claude-local is placed in the folder that holds `claude`, the skill in
-# ~/.claude/skills/local-agent and the settings in ~/.claude/local-agent.
-# Replaced files are kept with a .bak suffix. PATH is never changed.
+# claude-local is placed in the folder that holds `claude` and the settings in
+# ~/.claude/local-agent. The skill comes from the local-agent plugin.
+# A replaced launcher is kept with a .bak suffix. PATH is never changed.
 #
 #   --configure        ask for the settings again, even if they are filled in
+#   --uninstall        remove claude-local; the settings are kept
 #   --install-dir DIR  install claude-local into DIR instead
 
 set -eu
@@ -18,10 +19,12 @@ die() {
 }
 
 configure=
+uninstall=
 install_dir=
 while [ $# -gt 0 ]; do
     case $1 in
         --configure) configure=1 ;;
+        --uninstall) uninstall=1 ;;
         --install-dir)
             [ $# -ge 2 ] || die '--install-dir needs a folder.'
             install_dir=$2
@@ -41,6 +44,33 @@ config_dir=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
 settings=$config_dir/local-agent/settings.json
 old_settings=$config_dir/settings-local.json
 
+if [ -z "$install_dir" ]; then
+    claude=$(command -v claude || true)
+    case $claude in
+        */*) install_dir=$(cd "$(dirname "$claude")" && pwd) ;;
+        *) die 'claude was not found on PATH. Install Claude Code, or pass --install-dir.' ;;
+    esac
+fi
+
+# Earlier versions copied the skill here. It would now duplicate the plugin's.
+old_skill=$config_dir/skills/local-agent/SKILL.md
+if [ -f "$old_skill" ]; then
+    mv "$old_skill" "$old_skill.bak"
+    echo "skill: disabled the old personal copy (now $old_skill.bak); the plugin provides the skill"
+fi
+
+target=$install_dir/claude-local
+if [ -n "$uninstall" ]; then
+    for file in "$target" "$target.bak"; do
+        if [ -e "$file" ]; then
+            rm "$file"
+            echo "launcher: removed $file"
+        fi
+    done
+    echo "settings: kept in $config_dir/local-agent"
+    exit 0
+fi
+
 if command -v jq >/dev/null 2>&1; then
     json=jq
 elif command -v node >/dev/null 2>&1; then
@@ -51,40 +81,25 @@ else
     die 'jq, node or python3 is needed. Install one and run setup again.'
 fi
 
-if [ -z "$install_dir" ]; then
-    claude=$(command -v claude || true)
-    case $claude in
-        */*) install_dir=$(cd "$(dirname "$claude")" && pwd) ;;
-        *) die 'claude was not found on PATH. Install Claude Code, or pass --install-dir.' ;;
-    esac
-fi
-
-# install_file LABEL SOURCE TARGET
-install_file() {
-    if [ ! -e "$3" ]; then
-        cp "$2" "$3"
-        echo "$1: installed at $3"
-    elif cmp -s "$2" "$3"; then
-        echo "$1: up to date at $3"
-    else
-        cp "$3" "$3.bak"
-        cp "$2" "$3"
-        echo "$1: updated $3 (previous copy: $3.bak)"
-    fi
-}
-
 mkdir -p "$install_dir" 2>/dev/null || true
 [ -d "$install_dir" ] && [ -w "$install_dir" ] ||
     die "$install_dir is not writable. Pass --install-dir with a folder on your PATH."
-install_file launcher "$repo/scripts/claude-local" "$install_dir/claude-local"
-chmod +x "$install_dir/claude-local"
+source=$repo/scripts/claude-local
+if [ ! -e "$target" ]; then
+    cp "$source" "$target"
+    echo "launcher: installed at $target"
+elif cmp -s "$source" "$target"; then
+    echo "launcher: up to date at $target"
+else
+    cp "$target" "$target.bak"
+    cp "$source" "$target"
+    echo "launcher: updated $target (previous copy: $target.bak)"
+fi
+chmod +x "$target"
 case :$PATH: in
     *:"$install_dir":*) ;;
     *) echo "path: $install_dir is NOT on PATH. Add it, then restart your terminal." ;;
 esac
-
-mkdir -p "$config_dir/skills/local-agent"
-install_file skill "$repo/skills/local-agent/SKILL.md" "$config_dir/skills/local-agent/SKILL.md"
 
 # The settings hold a token: keep everything written from here private.
 umask 077

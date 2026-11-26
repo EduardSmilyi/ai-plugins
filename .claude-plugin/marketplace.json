@@ -1,0 +1,14 @@
+{
+  "name": "claude-local-agent",
+  "description": "Marketplace for the local-agent plugin.",
+  "owner": {
+    "name": "claude-local-agent maintainers"
+  },
+  "plugins": [
+    {
+      "name": "local-agent",
+      "source": "./",
+      "description": "Run local-LLM Claude Code agents alongside cloud models (Windows, Linux, macOS)."
+    }
+  ]
+}

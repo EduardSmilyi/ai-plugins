@@ -1,22 +1,26 @@
 <#
 .SYNOPSIS
-    Installs claude-local and the local-agent skill on Windows.
+    Installs claude-local and its settings on Windows.
 
 .DESCRIPTION
-    claude-local.ps1 is placed in the folder that holds claude, the skill in
-    ~/.claude/skills/local-agent and the settings in ~/.claude/local-agent.
-    Replaced files are kept with a .bak suffix. PATH is never changed.
+    claude-local.ps1 is placed in the folder that holds claude and the settings
+    in ~/.claude/local-agent. The skill comes from the local-agent plugin.
+    A replaced launcher is kept with a .bak suffix. PATH is never changed.
 
     The settings are asked for in this terminal. Linux and macOS use setup.sh.
 
 .PARAMETER Configure
     Ask for the settings again, even if they are filled in.
 
+.PARAMETER Uninstall
+    Remove claude-local. The settings are kept.
+
 .PARAMETER InstallDir
     Install claude-local into this folder instead.
 #>
 param(
     [switch]$Configure,
+    [switch]$Uninstall,
     [string]$InstallDir
 )
 
@@ -45,29 +49,42 @@ if (-not $InstallDir) {
     $InstallDir = Split-Path $claude.Source
 }
 
-function Install-File([string]$label, [string]$source, [string]$target) {
-    if (-not (Test-Path -LiteralPath $target)) {
-        Copy-Item -LiteralPath $source -Destination $target
-        "${label}: installed at $target"
-    } elseif ((Get-FileHash -LiteralPath $source).Hash -eq (Get-FileHash -LiteralPath $target).Hash) {
-        "${label}: up to date at $target"
-    } else {
-        Copy-Item -LiteralPath $target -Destination "$target.bak" -Force
-        Copy-Item -LiteralPath $source -Destination $target -Force
-        "${label}: updated $target (previous copy: $target.bak)"
+$source = Join-Path $PSScriptRoot 'claude-local.ps1'
+$target = Join-Path $InstallDir 'claude-local.ps1'
+
+# Earlier versions copied the skill here. It would now duplicate the plugin's.
+$oldSkill = Join-Path $configDir 'skills\local-agent\SKILL.md'
+if (Test-Path -LiteralPath $oldSkill) {
+    Move-Item -LiteralPath $oldSkill -Destination "$oldSkill.bak" -Force
+    "skill: disabled the old personal copy (now $oldSkill.bak); the plugin provides the skill"
+}
+
+if ($Uninstall) {
+    foreach ($file in $target, "$target.bak") {
+        if (Test-Path -LiteralPath $file) {
+            Remove-Item -LiteralPath $file
+            "launcher: removed $file"
+        }
     }
+    "settings: kept in $settingsDir"
+    return
 }
 
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
-Install-File 'launcher' (Join-Path $PSScriptRoot 'claude-local.ps1') (Join-Path $InstallDir 'claude-local.ps1')
+if (-not (Test-Path -LiteralPath $target)) {
+    Copy-Item -LiteralPath $source -Destination $target
+    "launcher: installed at $target"
+} elseif ((Get-FileHash -LiteralPath $source).Hash -eq (Get-FileHash -LiteralPath $target).Hash) {
+    "launcher: up to date at $target"
+} else {
+    Copy-Item -LiteralPath $target -Destination "$target.bak" -Force
+    Copy-Item -LiteralPath $source -Destination $target -Force
+    "launcher: updated $target (previous copy: $target.bak)"
+}
 $onPath = ($env:PATH -split ';' | ForEach-Object { $_.TrimEnd('\') }) -contains $InstallDir.TrimEnd('\')
 if (-not $onPath) {
     "path: $InstallDir is NOT on PATH. Add it to your user PATH, then restart your terminal."
 }
-
-$skillDir = Join-Path $configDir 'skills\local-agent'
-New-Item -ItemType Directory -Force -Path $skillDir | Out-Null
-Install-File 'skill' (Join-Path $repo 'skills\local-agent\SKILL.md') (Join-Path $skillDir 'SKILL.md')
 
 New-Item -ItemType Directory -Force -Path $settingsDir | Out-Null
 if (-not (Test-Path -LiteralPath $settingsFile) -and (Test-Path -LiteralPath $oldSettingsFile)) {
