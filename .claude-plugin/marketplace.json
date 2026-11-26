@@ -1,14 +1,15 @@
 {
   "name": "claude-local-agent",
-  "description": "Marketplace for the local-agent plugin.",
+  "description": "Claude Code plugins by Eduard Smilyi.",
   "owner": {
-    "name": "claude-local-agent maintainers"
+    "name": "Eduard Smilyi"
   },
   "plugins": [
     {
       "name": "local-agent",
-      "source": "./",
-      "description": "Run local-LLM Claude Code agents alongside cloud models (Windows, Linux, macOS)."
+      "source": "./plugins/local-agent",
+      "description": "Run local-LLM Claude Code agents alongside cloud models (Windows, Linux, macOS).",
+      "category": "productivity"
     }
   ]
 }
