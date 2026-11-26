@@ -1,5 +1,5 @@
 ---
-name: claude-local-agent
+name: local-agent
 description: Hand a task to a local-LLM Claude Code agent started with the claude-local command, either one-shot in the background or as a session you can message. Use only when the user refers to it - local-agent, local agent, local worker, local model, local LLM, claude-local or claude-local-agent - or asks to offload or delegate work locally, or when CLAUDE.md says to. Do not use for a plain request for a subagent, agent or worker, for web or service workers, or for running something on this machine ("run the tests locally").
 ---
 
