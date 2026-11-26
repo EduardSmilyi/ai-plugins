@@ -11,7 +11,7 @@ The built-in Agent tool cannot use the local model: its subagents run on this se
 
 ## Setup
 
-Ask the user to run `/local-agent:setup`. The settings dialog asks for a token, so they run that part in their own terminal. Do not collect those values in chat. `/local-agent:uninstall` removes the command again.
+Ask the user to run `/local-agent:setup`. The settings dialog asks for a token, so they run that part in their own terminal. Do not collect those values in chat.
 
 ## What to delegate
 

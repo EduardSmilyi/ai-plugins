@@ -12,15 +12,11 @@
 .PARAMETER Configure
     Ask for the settings again, even if they are filled in.
 
-.PARAMETER Uninstall
-    Remove claude-local. The settings are kept.
-
 .PARAMETER InstallDir
     Install claude-local into this folder instead.
 #>
 param(
     [switch]$Configure,
-    [switch]$Uninstall,
     [string]$InstallDir
 )
 
@@ -57,17 +53,6 @@ $oldSkill = Join-Path $configDir 'skills\local-agent\SKILL.md'
 if (Test-Path -LiteralPath $oldSkill) {
     Move-Item -LiteralPath $oldSkill -Destination "$oldSkill.bak" -Force
     "skill: disabled the old personal copy (now $oldSkill.bak); the plugin provides the skill"
-}
-
-if ($Uninstall) {
-    foreach ($file in $target, "$target.bak") {
-        if (Test-Path -LiteralPath $file) {
-            Remove-Item -LiteralPath $file
-            "launcher: removed $file"
-        }
-    }
-    "settings: kept in $settingsDir"
-    return
 }
 
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null

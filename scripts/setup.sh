@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 # Installs claude-local and its settings on Linux and macOS.
 #
-#   bash scripts/setup.sh [--configure] [--uninstall] [--install-dir DIR]
+#   bash scripts/setup.sh [--configure] [--install-dir DIR]
 #
 # claude-local is placed in the folder that holds `claude` and the settings in
 # ~/.claude/local-agent. The skill comes from the local-agent plugin.
 # A replaced launcher is kept with a .bak suffix. PATH is never changed.
 #
 #   --configure        ask for the settings again, even if they are filled in
-#   --uninstall        remove claude-local; the settings are kept
 #   --install-dir DIR  install claude-local into DIR instead
 
 set -eu
@@ -19,12 +18,10 @@ die() {
 }
 
 configure=
-uninstall=
 install_dir=
 while [ $# -gt 0 ]; do
     case $1 in
         --configure) configure=1 ;;
-        --uninstall) uninstall=1 ;;
         --install-dir)
             [ $# -ge 2 ] || die '--install-dir needs a folder.'
             install_dir=$2
@@ -60,17 +57,6 @@ if [ -f "$old_skill" ]; then
 fi
 
 target=$install_dir/claude-local
-if [ -n "$uninstall" ]; then
-    for file in "$target" "$target.bak"; do
-        if [ -e "$file" ]; then
-            rm "$file"
-            echo "launcher: removed $file"
-        fi
-    done
-    echo "settings: kept in $config_dir/local-agent"
-    exit 0
-fi
-
 if command -v jq >/dev/null 2>&1; then
     json=jq
 elif command -v node >/dev/null 2>&1; then
