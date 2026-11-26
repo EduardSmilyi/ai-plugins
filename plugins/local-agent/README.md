@@ -27,11 +27,11 @@ The built-in Agent tool cannot use the local model, so a worker is always a sepa
 ## Install
 
 ```powershell
-claude plugin marketplace add EduardSmilyi/claude-local-agent
+claude plugin marketplace add EduardSmilyi/ai-skills
 ```
 
 ```powershell
-claude plugin install local-agent@claude-local-agent
+claude plugin install local-agent@ai-skills
 ```
 
 ## Setup
@@ -41,7 +41,7 @@ claude plugin install local-agent@claude-local-agent
 
 | What | Where |
 | :--- | :--- |
-| `local-agent` skill and `/local-agent:setup` | The plugin, managed by Claude Code |
+| `claude-local-agent` skill and `/local-agent:setup` | The plugin, managed by Claude Code |
 | `claude-local` | The folder that holds `claude`, so it is already on `PATH` |
 | Settings | `~/.claude/local-agent/settings.json` |
 
@@ -71,12 +71,12 @@ Never put a real token in this repository. [settings.template.json](settings.tem
 
 ## Usage
 
-Name the local agent in your request, or type `/local-agent`.
+Name the local agent in your request, or type `/claude-local-agent`.
 
 | Request | Uses the local model |
 | :--- | :--- |
-| `/local-agent find every TODO in src` | Yes, explicit |
-| "Use local-agent to add tests for the parser" | Yes, explicit |
+| `/claude-local-agent find every TODO in src` | Yes, explicit |
+| "Use claude-local-agent to add tests for the parser" | Yes, explicit |
 | "Run `claude-local` to summarize this module" | Yes, explicit |
 | "Have the local model rename these methods" | Yes, implicit |
 | "Offload this boilerplate to my local LLM" | Yes, implicit |
@@ -93,14 +93,14 @@ You can also run a worker yourself:
 claude-local -p "List the C# files that define a service." --allowedTools "Read,Grep,Glob"
 ```
 
-The [skill](skills/local-agent/SKILL.md) describes permissions, background sessions and review.
+The [skill](skills/claude-local-agent/SKILL.md) describes permissions, background sessions and review.
 
 ## Remove
 
 Uninstall the plugin:
 
 ```powershell
-claude plugin uninstall local-agent@claude-local-agent
+claude plugin uninstall local-agent@ai-skills
 ```
 
 That leaves what setup placed outside the plugin. Delete these yourself:
@@ -117,7 +117,7 @@ That leaves what setup placed outside the plugin. Delete these yourself:
 
 ## Troubleshooting
 
-See the table in the [skill](skills/local-agent/SKILL.md#troubleshooting).
+See the table in the [skill](skills/claude-local-agent/SKILL.md#troubleshooting).
 
 ## License
 
