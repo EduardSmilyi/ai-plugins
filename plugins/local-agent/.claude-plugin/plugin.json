@@ -5,7 +5,7 @@
   "author": {
     "name": "Eduard Smilyi"
   },
-  "repository": "https://github.com/EduardSmilyi/ai-skills",
+  "repository": "https://github.com/EduardSmilyi/ai-plugins",
   "license": "MIT",
   "keywords": ["local-llm", "agent", "delegation"]
 }

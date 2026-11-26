@@ -1,4 +1,4 @@
-# ai-skills
+# ai-plugins
 
 A [Claude Code plugin marketplace](https://code.claude.com/docs/en/plugin-marketplaces).
 
@@ -13,13 +13,13 @@ A [Claude Code plugin marketplace](https://code.claude.com/docs/en/plugin-market
 Add it once, from your terminal or the `/plugin` menu:
 
 ```powershell
-claude plugin marketplace add EduardSmilyi/ai-skills
+claude plugin marketplace add EduardSmilyi/ai-plugins
 ```
 
 Install a plugin:
 
 ```powershell
-claude plugin install local-agent@ai-skills
+claude plugin install local-agent@ai-plugins
 ```
 
 Then start a new session. Some plugins need a setup step; see the plugin's README.
@@ -27,21 +27,21 @@ Then start a new session. Some plugins need a setup step; see the plugin's READM
 ## Update
 
 ```powershell
-claude plugin marketplace update ai-skills
+claude plugin marketplace update ai-plugins
 ```
 
 ```powershell
-claude plugin update local-agent@ai-skills
+claude plugin update local-agent@ai-plugins
 ```
 
 ## Remove
 
 ```powershell
-claude plugin uninstall local-agent@ai-skills
+claude plugin uninstall local-agent@ai-plugins
 ```
 
 ```powershell
-claude plugin marketplace remove ai-skills
+claude plugin marketplace remove ai-plugins
 ```
 
 Check the plugin's README first: it may have placed files outside the plugin.

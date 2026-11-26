@@ -27,11 +27,11 @@ The built-in Agent tool cannot use the local model, so a worker is always a sepa
 ## Install
 
 ```powershell
-claude plugin marketplace add EduardSmilyi/ai-skills
+claude plugin marketplace add EduardSmilyi/ai-plugins
 ```
 
 ```powershell
-claude plugin install local-agent@ai-skills
+claude plugin install local-agent@ai-plugins
 ```
 
 ## Setup
@@ -100,7 +100,7 @@ The [skill](skills/local-agent/SKILL.md) describes permissions, background sessi
 Uninstall the plugin:
 
 ```powershell
-claude plugin uninstall local-agent@ai-skills
+claude plugin uninstall local-agent@ai-plugins
 ```
 
 That leaves what setup placed outside the plugin. Delete these yourself:
