@@ -5,13 +5,17 @@ description: Hand a task to a local-LLM Claude Code agent started with the claud
 
 # Local agent (claude-local)
 
-`claude-local` is `claude` running against a local LLM. It is a script next to `claude` that loads `~/.claude/local-agent/settings.json` (server URL, model, token) instead of `~/.claude/settings.json`, and passes all arguments through. Never read, print, or copy that file: it holds the token. If the command is not found, ask the user to run the setup script (see Setup).
+`claude-local` is `claude` running against a local LLM. It ships in this plugin's `bin/` folder, so the shell tools find it by name. It takes the server URL, model and token from the plugin's options, skips `~/.claude/settings.json`, and passes all arguments through.
 
 The built-in Agent tool cannot use the local model: its subagents run on this session's cloud endpoint. A local worker is therefore always a separate `claude-local` process. A plain request for a "subagent" or "agent" means the built-in Agent tool, not this skill.
 
 ## Setup
 
-Ask the user to run `/local-agent:setup`. The settings dialog asks for a token, so they run that part in their own terminal. Do not collect those values in chat.
+The user sets the values with `/plugin configure local-agent`, then starts a new session. Do not ask for them in chat: one is a token.
+
+At session start a plugin hook writes the values to the plugin's data folder and copies `claude-local` next to `claude`, so the user can run it in their own terminal. Never read, print, or copy the files in that data folder: they hold the token.
+
+Uninstalling the plugin deletes the data folder but not the copy next to `claude`. If the user asks how to remove the plugin, tell them to delete that file themselves, and to keep `claude`.
 
 ## What to delegate
 
@@ -75,9 +79,12 @@ Never ask a worker to do something that was denied or blocked in this session.
 
 | Symptom | Check |
 | :--- | :--- |
-| `claude-local` not found | Run `/local-agent:setup`. |
-| `401 missing or wrong API key` | The installed launcher must remove `CLAUDE_CODE_ENTRYPOINT`. Run `/local-agent:setup` to update it. Otherwise re-enter the token with the setup dialog. |
-| `settings file not found` | `~/.claude/local-agent/settings.json`, or the `CLAUDE_LOCAL_SETTINGS` override. |
+| `claude-local` not found | Start a new session with the plugin enabled. |
+| `no settings found` | Run `/plugin configure local-agent`, then start a new session. On Windows the hook that writes the settings needs Git for Windows. |
+| Changed options have no effect | Start a new session: the hook applies them at session start. |
+| `401 missing or wrong API key` | Re-enter the token with `/plugin configure local-agent`, then start a new session. |
+| Connection errors | Check that the local server is running and matches the Server URL option. |
+| `Workspace not trusted` with `--bg` | The user runs `claude` once in that folder and decides on the trust prompt. Do not work around it. |
 | `Auto mode can't check actions in this session` | The worker started in auto mode. Stop it and set `--permission-mode`. |
-| Connection errors | The local server in `ANTHROPIC_BASE_URL` is not running. |
 | `claude.ai connectors are disabled` warning | Expected. The worker uses a local token. |
+| `unrecognized_model` warning | Expected for a local model name. |

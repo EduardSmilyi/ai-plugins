@@ -22,7 +22,7 @@ Install a plugin:
 claude plugin install local-agent@ai-plugins
 ```
 
-Then start a new session. Some plugins need a setup step; see the plugin's README.
+Some plugins need configuring first; see the plugin's README.
 
 ## Update
 
@@ -44,7 +44,7 @@ claude plugin uninstall local-agent@ai-plugins
 claude plugin marketplace remove ai-plugins
 ```
 
-Check the plugin's README first: it may have placed files outside the plugin.
+Check the plugin's README: it may have placed files outside the plugin.
 
 ## Repository layout
 
@@ -54,7 +54,7 @@ plugins/<name>/
     .claude-plugin/plugin.json     name, version, description
     README.md
     LICENSE
-    skills/ commands/ scripts/     whatever the plugin provides
+    skills/ hooks/ bin/            whatever the plugin provides
 ```
 
 ## Add a plugin

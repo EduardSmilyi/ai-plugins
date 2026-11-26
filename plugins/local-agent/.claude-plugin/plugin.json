@@ -1,11 +1,45 @@
 {
   "name": "local-agent",
-  "version": "1.0.0",
+  "version": "0.9.0",
   "description": "Run local-LLM Claude Code agents alongside cloud models (Windows, Linux, macOS).",
   "author": {
     "name": "Eduard Smilyi"
   },
   "repository": "https://github.com/EduardSmilyi/ai-plugins",
   "license": "MIT",
-  "keywords": ["local-llm", "agent", "delegation"]
+  "keywords": ["local-llm", "agent", "delegation"],
+  "userConfig": {
+    "base_url": {
+      "type": "string",
+      "title": "Server URL",
+      "description": "Local server that speaks the Anthropic API, e.g. http://localhost:1234",
+      "required": true
+    },
+    "model": {
+      "type": "string",
+      "title": "Model name",
+      "description": "Model served by the local server",
+      "required": true
+    },
+    "token": {
+      "type": "string",
+      "title": "Server token",
+      "description": "Leave empty if the server needs none",
+      "sensitive": true
+    },
+    "context_tokens": {
+      "type": "number",
+      "title": "Context window, tokens",
+      "description": "Match your model",
+      "default": 204800,
+      "min": 1
+    },
+    "output_tokens": {
+      "type": "number",
+      "title": "Max output, tokens",
+      "description": "Match your model",
+      "default": 25600,
+      "min": 1
+    }
+  }
 }

@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# SessionStart hook of the local-agent plugin. Linux, macOS and Git Bash.
+#
+# 1. Writes the plugin options where claude-local can read them. They go into
+#    the plugin's data folder, which uninstalling the plugin deletes.
+# 2. Copies claude-local next to claude, so it also works in your own terminal.
+set -u
+
+# Git Bash gets Windows paths from Claude Code.
+data=${CLAUDE_PLUGIN_DATA//\\//}
+root=${CLAUDE_PLUGIN_ROOT//\\//}
+messages=
+
+say() {
+    messages=${messages:+$messages }$1
+}
+
+json_string() {
+    local s=${1//\\/\\\\}
+    printf '"%s"' "${s//\"/\\\"}"
+}
+
+url=${CLAUDE_PLUGIN_OPTION_BASE_URL:-}
+model=${CLAUDE_PLUGIN_OPTION_MODEL:-}
+
+# The files hold the token.
+umask 077
+mkdir -p "$data"
+if [ -n "$url" ] && [ -n "$model" ]; then
+    vars=(
+        "ANTHROPIC_BASE_URL=$url"
+        "ANTHROPIC_AUTH_TOKEN=${CLAUDE_PLUGIN_OPTION_TOKEN:-local}"
+        "ANTHROPIC_MODEL=$model"
+        "ANTHROPIC_SMALL_FAST_MODEL=$model"
+        "ANTHROPIC_DEFAULT_SONNET_MODEL=$model"
+        "ANTHROPIC_DEFAULT_OPUS_MODEL=$model"
+        "ANTHROPIC_DEFAULT_HAIKU_MODEL=$model"
+        "CLAUDE_CODE_MAX_CONTEXT_TOKENS=${CLAUDE_PLUGIN_OPTION_CONTEXT_TOKENS:-204800}"
+        "CLAUDE_CODE_MAX_OUTPUT_TOKENS=${CLAUDE_PLUGIN_OPTION_OUTPUT_TOKENS:-25600}"
+        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1"
+        "DISABLE_AUTOUPDATER=1"
+        "DISABLE_TELEMETRY=1"
+    )
+    # claude-local exports `env` and also passes settings.json to claude, so
+    # that a project's settings cannot override these values.
+    printf '%s\n' "${vars[@]}" >"$data/env"
+    {
+        separator=
+        printf '{\n  "env": {\n'
+        for var in "${vars[@]}"; do
+            printf '%s    %s: %s' "$separator" "$(json_string "${var%%=*}")" "$(json_string "${var#*=}")"
+            separator=$',\n'
+        done
+        printf '\n  }\n}\n'
+    } >"$data/settings.json"
+else
+    rm -f "$data/env" "$data/settings.json"
+    say 'local-agent is not configured: run /plugin configure local-agent, then start a new session.'
+fi
+
+case $(uname -s) in
+    MINGW* | MSYS* | CYGWIN*) name=claude-local.ps1 ;;
+    *) name=claude-local ;;
+esac
+claude=$(command -v claude || true)
+case $claude in
+    */*)
+        target=$(dirname "$claude")/$name
+        # Shown to the user, so a Windows path where there is one.
+        shown=$(cygpath -w "$target" 2>/dev/null) || shown=$target
+        if ! cmp -s "$root/bin/$name" "$target"; then
+            # Keep a file of the same name that is not ours.
+            if [ -e "$target" ] && ! grep -q 'local-agent plugin' "$target"; then
+                cp "$target" "$target.bak"
+            fi
+            if cp "$root/bin/$name" "$target" 2>/dev/null; then
+                chmod +x "$target"
+                say "claude-local copied to $shown. Uninstalling the plugin does NOT remove this file: delete it yourself."
+            else
+                say "claude-local could not be copied to $shown, so it only works inside Claude sessions."
+            fi
+        fi
+        ;;
+esac
+
+if [ -n "$messages" ]; then
+    printf '{"systemMessage": %s}\n' "$(json_string "$messages")"
+fi

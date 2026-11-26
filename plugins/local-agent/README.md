@@ -8,13 +8,13 @@ Windows, Linux and macOS.
 
 ```mermaid
 flowchart LR
-    main["Claude Code session\n(cloud model)"] -->|"brief"| wrapper["claude-local\n(local-agent/settings.json)"]
+    main["Claude Code session\n(cloud model)"] -->|"brief"| wrapper["claude-local\n(plugin options)"]
     wrapper --> worker["Claude Code worker"]
     worker --> server["Local LLM server"]
     worker -->|"result or SendMessage"| main
 ```
 
-`claude-local` is `claude` with different settings: it skips the user-level `settings.json` and loads `~/.claude/local-agent/settings.json`. All arguments are passed through.
+`claude-local` is `claude` with different settings: it skips the user-level `settings.json` and uses the server and model from the plugin's options. All arguments are passed through.
 
 The built-in Agent tool cannot use the local model, so a worker is always a separate process. It can run one-shot, or as a background session that you can message and attach to.
 
@@ -22,7 +22,7 @@ The built-in Agent tool cannot use the local model, so a worker is always a sepa
 
 - Claude Code on `PATH`.
 - A local server that speaks the Anthropic API.
-- Linux and macOS: `jq`, `node` or `python3`, to read the settings file.
+- Windows: [Git for Windows](https://git-scm.com/downloads/win), because the setup hook runs in `bash`.
 
 ## Install
 
@@ -36,40 +36,49 @@ claude plugin install local-agent@ai-plugins
 
 ## Setup
 
-1. Start a new session and run `/local-agent:setup`. It installs `claude-local`.
-2. It then gives you a line to run in your own terminal. That opens a dialog for the server URL, token (hidden), model, context window and max output. The token stays out of the chat.
+1. In Claude Code, run `/plugin configure local-agent` and enter the values.
+2. Start a new session.
+
+| Option | Meaning |
+| :--- | :--- |
+| Server URL | Address of your local server (required) |
+| Model name | Model served locally (required) |
+| Server token | Empty if the server needs none |
+| Context window, tokens | Default 204800 |
+| Max output, tokens | Default 25600 |
+
+Never put a real token in this repository.
+
+### What the plugin does on session start
 
 | What | Where |
 | :--- | :--- |
-| `local-agent` skill and `/local-agent:setup` | The plugin, managed by Claude Code |
-| `claude-local` | The folder that holds `claude`, so it is already on `PATH` |
-| Settings | `~/.claude/local-agent/settings.json` |
+| Writes your options for `claude-local`, including the token **in plain text** | The plugin's data folder, `~/.claude/plugins/data/local-agent-ai-plugins/` |
+| Copies `claude-local` so you can use it in your own terminal | The folder that holds `claude` |
 
-`CLAUDE_CONFIG_DIR` replaces `~/.claude` if you set it. `PATH` is never changed.
-
-| Setup option (Windows / Linux, macOS) | Effect |
-| :--- | :--- |
-| `-Configure` / `--configure` | Ask for the settings again |
-| `-InstallDir <dir>` / `--install-dir <dir>` | Put `claude-local` somewhere else, for example when the folder of `claude` is not writable |
-
-After a plugin update, run `/local-agent:setup` again to refresh `claude-local`. A replaced launcher is kept with a `.bak` suffix.
-
-## Configuration
-
-The setup dialog covers the usual values. You can also edit the `env` block of the settings file.
-
-| Variable | Meaning |
-| :--- | :--- |
-| `ANTHROPIC_BASE_URL` | Address of your local server |
-| `ANTHROPIC_AUTH_TOKEN` | Server token |
-| `ANTHROPIC_MODEL`, `ANTHROPIC_SMALL_FAST_MODEL`, `ANTHROPIC_DEFAULT_*_MODEL` | Model name served locally |
-| `CLAUDE_CODE_MAX_CONTEXT_TOKENS`, `CLAUDE_CODE_MAX_OUTPUT_TOKENS` | Limits that match your model |
-
-Set `CLAUDE_LOCAL_SETTINGS` to use a different settings file.
-
-Never put a real token in this repository. [settings.template.json](settings.template.json) is a template only.
+Inside Claude sessions `claude-local` also works straight from the plugin's `bin/` folder. After an update or a change of options, start a new session to apply it.
 
 ## Usage
+
+### Local session in your terminal
+
+Run `claude-local` instead of `claude` to work with the local model directly, with no cloud session involved. In your project folder:
+
+```powershell
+claude-local
+```
+
+It opens the usual interactive Claude Code session, running against your local server. It takes the same arguments as `claude`, for example to continue the last conversation in that folder:
+
+```powershell
+claude-local --continue
+```
+
+Before the first run, finish [Setup](#setup): configure the plugin, then start one `claude` session so that `claude-local` and its settings are written.
+
+Your user-level `settings.json` is not loaded, so permissions, hooks and plugins set there do not apply. Project settings still do.
+
+### From a cloud session
 
 Name the local agent in your request, or type `/local-agent`.
 
@@ -87,7 +96,7 @@ Name the local agent in your request, or type `/local-agent`.
 
 Claude decides from the skill description, so implicit requests are less certain than explicit ones.
 
-You can also run a worker yourself:
+You can also run a one-shot worker yourself:
 
 ```powershell
 claude-local -p "List the C# files that define a service." --allowedTools "Read,Grep,Glob"
@@ -97,16 +106,13 @@ The [skill](skills/local-agent/SKILL.md) describes permissions, background sessi
 
 ## Remove
 
-Uninstall the plugin:
-
 ```powershell
 claude plugin uninstall local-agent@ai-plugins
 ```
 
-That leaves what setup placed outside the plugin. Delete these yourself:
+This deletes the plugin's data folder, with the settings and token in it.
 
-- `claude-local` (Windows: `claude-local.ps1`) and any `.bak` copy, in the folder that holds `claude`. Keep `claude` itself.
-- `~/.claude/local-agent/`, which holds your token. Keep it if you plan to reinstall.
+> **One file stays behind.** Claude Code has no uninstall hook, so the copy of `claude-local` (Windows: `claude-local.ps1`) in the folder that holds `claude` is not removed. Delete it yourself. Keep `claude`.
 
 ## Limitations
 
