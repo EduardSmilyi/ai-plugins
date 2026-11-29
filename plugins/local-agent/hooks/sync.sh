@@ -51,12 +51,16 @@ if [ -n "$url" ] && [ -n "$model" ]; then
         "DISABLE_TELEMETRY=1"
     )
     # claude-local exports `env` and also passes settings.json to claude, so
-    # that a project's settings cannot override these values.
+    # that a project's settings cannot override these values. settings.json also
+    # empties what would send the session elsewhere or add credentials.
+    cleared=(ANTHROPIC_API_KEY= ANTHROPIC_CUSTOM_HEADERS= CLAUDE_CODE_SUBAGENT_MODEL=
+        CLAUDE_CODE_USE_ANTHROPIC_AWS= CLAUDE_CODE_USE_BEDROCK= CLAUDE_CODE_USE_FOUNDRY=
+        CLAUDE_CODE_USE_GATEWAY= CLAUDE_CODE_USE_MANTLE= CLAUDE_CODE_USE_VERTEX=)
     printf '%s\n' "${vars[@]}" >"$data/env"
     {
         separator=
         printf '{\n  "env": {\n'
-        for var in "${vars[@]}"; do
+        for var in "${vars[@]}" "${cleared[@]}"; do
             printf '%s    %s: %s' "$separator" "$(json_string "${var%%=*}")" "$(json_string "${var#*=}")"
             separator=$',\n'
         done

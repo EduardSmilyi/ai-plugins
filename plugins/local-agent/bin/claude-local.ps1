@@ -4,26 +4,29 @@
     configured in the local-agent plugin.
 
 .DESCRIPTION
-    PowerShell. Linux, macOS and Git Bash use the `claude-local` shell script.
+    For PowerShell on Windows only. Linux, macOS and Git Bash use the
+    `claude-local` shell script.
 
     Every argument is passed through unchanged to the real claude executable,
     so `claude-local -p "hi"`, `claude-local --bg ...`, `claude-local agents`
     etc. behave the same as their `claude` counterparts. stdin, stdout, stderr
     and the exit code are passed through as well.
 
-    The user-level settings.json is skipped. Credentials (.credentials.json)
-    are not settings and are still used as-is.
+    The user-level settings.json is skipped, except by the background session
+    commands (attach, logs, stop, kill, respawn, rm). Credentials
+    (.credentials.json) are not settings and are still used as-is.
 #>
 
 $configDir = if ($env:CLAUDE_CONFIG_DIR) {
     $env:CLAUDE_CONFIG_DIR
 } else {
-    # PowerShell on Linux and macOS has no USERPROFILE.
-    Join-Path $(if ($env:USERPROFILE) { $env:USERPROFILE } else { $HOME }) '.claude'
+    Join-Path $env:USERPROFILE '.claude'
 }
 # Written by the plugin's SessionStart hook; deleted when it is uninstalled.
-$data = Get-ChildItem -Path (Join-Path $configDir 'plugins/data/local-agent-*') -Directory -ErrorAction SilentlyContinue |
+# The folder of the published marketplace wins over any other install.
+$data = Get-ChildItem -Path (Join-Path $configDir 'plugins\data\local-agent-*') -Directory -ErrorAction SilentlyContinue |
     Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'env') } |
+    Sort-Object { $_.Name -ne 'local-agent-ai-plugins' } |
     Select-Object -First 1
 if (-not $data) {
     [Console]::Error.WriteLine(@"
@@ -66,10 +69,22 @@ function Set-ScopedEnv([string]$name, $value) {
     [Environment]::SetEnvironmentVariable($name, $value, 'Process')
 }
 
+# Set only when input is piped. Do not pick up a caller's variable instead.
+$utf8 = $null
+
 try {
     # The desktop app passes this to child processes. With it set, requests to
     # the local server fail with 401.
     Set-ScopedEnv 'CLAUDE_CODE_ENTRYPOINT' $null
+
+    # Inherited from the caller, these would send the session to a cloud provider,
+    # or send the caller's own credentials to the local server. hooks/sync.sh also
+    # empties them in settings.json, against a project's settings.
+    foreach ($name in 'ANTHROPIC_API_KEY', 'ANTHROPIC_CUSTOM_HEADERS', 'CLAUDE_CODE_SUBAGENT_MODEL',
+        'CLAUDE_CODE_USE_ANTHROPIC_AWS', 'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_FOUNDRY',
+        'CLAUDE_CODE_USE_GATEWAY', 'CLAUDE_CODE_USE_MANTLE', 'CLAUDE_CODE_USE_VERTEX') {
+        Set-ScopedEnv $name $null
+    }
 
     # Claude Code does not apply the "env" block of a --settings file to the
     # variables it reads at startup (e.g. ANTHROPIC_BASE_URL), so export them.
@@ -80,7 +95,12 @@ try {
     }
 
     # Our flags go first; anything the caller passes is forwarded after them.
-    $flags = '--setting-sources', 'project,local', '--settings', (Join-Path $data.FullName 'settings.json')
+    # claude does not recognize the background session commands after other
+    # flags (it would send them to the model as a prompt), so those get none.
+    $flags = @()
+    if ($args.Count -eq 0 -or $args[0] -cnotin 'attach', 'logs', 'stop', 'kill', 'respawn', 'rm') {
+        $flags = '--setting-sources', 'project,local', '--settings', (Join-Path $data.FullName 'settings.json')
+    }
     if ($buildCommandLine) {
         # An unquoted a,b arrives as an array: pass its items one by one.
         $line = @($args | ForEach-Object { $_ } | ForEach-Object { ConvertTo-NativeArgument $_ }) -join ' '

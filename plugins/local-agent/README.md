@@ -16,6 +16,8 @@ flowchart LR
 
 `claude-local` is `claude` with different settings: it skips the user-level `settings.json` and uses the server and model from the plugin's options. All arguments are passed through.
 
+So that a local session stays local, `claude-local` ignores `ANTHROPIC_API_KEY`, `ANTHROPIC_CUSTOM_HEADERS`, `CLAUDE_CODE_SUBAGENT_MODEL` and the cloud provider switches (`CLAUDE_CODE_USE_BEDROCK`, `_VERTEX` and the like), whether they come from your shell or from a project's settings.
+
 The built-in Agent tool cannot use the local model, so a worker is always a separate process. It can run one-shot, or as a background session that you can message and attach to.
 
 ## Requirements

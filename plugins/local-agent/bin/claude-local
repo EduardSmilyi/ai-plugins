@@ -4,7 +4,8 @@
 # PowerShell uses claude-local.ps1.
 #
 # Every argument is passed through unchanged, as are stdin, stdout, stderr and
-# the exit code. The user-level settings.json is skipped; credentials are not
+# the exit code. The user-level settings.json is skipped, except by the
+# background session commands (see the end of this file). Credentials are not
 # settings and are still used as-is.
 
 die() {
@@ -14,8 +15,10 @@ die() {
 
 config=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
 # Written by the plugin's SessionStart hook; deleted when it is uninstalled.
+# The folder of the published marketplace wins over any other install.
+base=${config//\\//}/plugins/data
 data=
-for dir in "${config//\\//}"/plugins/data/local-agent-*; do
+for dir in "$base/local-agent-ai-plugins" "$base"/local-agent-*; do
     if [ -f "$dir/env" ]; then
         data=$dir
         break
@@ -32,6 +35,13 @@ case $claude in
 esac
 [ -x "$claude" ] || die 'the claude executable was not found on PATH.'
 
+# Inherited from the caller, these would send the session to a cloud provider,
+# or send the caller's own credentials to the local server. hooks/sync.sh also
+# empties them in settings.json, against a project's settings.
+unset ANTHROPIC_API_KEY ANTHROPIC_CUSTOM_HEADERS CLAUDE_CODE_SUBAGENT_MODEL \
+    CLAUDE_CODE_USE_ANTHROPIC_AWS CLAUDE_CODE_USE_BEDROCK CLAUDE_CODE_USE_FOUNDRY \
+    CLAUDE_CODE_USE_GATEWAY CLAUDE_CODE_USE_MANTLE CLAUDE_CODE_USE_VERTEX
+
 # Claude Code does not apply the "env" block of a --settings file to the
 # variables it reads at startup (e.g. ANTHROPIC_BASE_URL), so export them here.
 while IFS= read -r line; do
@@ -43,6 +53,12 @@ done <"$data/env"
 # The desktop app passes this to child processes. With it set, requests to the
 # local server fail with 401.
 unset CLAUDE_CODE_ENTRYPOINT
+
+# claude does not recognize these commands after other flags: it would send
+# them to the model as a prompt.
+case ${1-} in
+    (attach | logs | stop | kill | respawn | rm) exec "$claude" "$@" ;;
+esac
 
 # Our flags go first; anything the caller passes is forwarded after them.
 exec "$claude" --setting-sources project,local --settings "$data/settings.json" "$@"

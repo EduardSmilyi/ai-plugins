@@ -1,6 +1,6 @@
 {
   "name": "local-agent",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "Run local-LLM Claude Code agents alongside cloud models (Windows, Linux, macOS).",
   "author": {
     "name": "Eduard Smilyi"
