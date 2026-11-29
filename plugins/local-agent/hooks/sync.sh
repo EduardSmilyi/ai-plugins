@@ -15,6 +15,15 @@ say() {
     messages=${messages:+$messages }$1
 }
 
+# For problems the user may choose to live with: report each one only once.
+say_once() {
+    if [ "$(cat "$data/notice" 2>/dev/null)" != "$1" ]; then
+        printf '%s
+' "$1" >"$data/notice"
+        say "$1"
+    fi
+}
+
 json_string() {
     local s=${1//\\/\\\\}
     printf '"%s"' "${s//\"/\\\"}"
@@ -75,11 +84,16 @@ case $claude in
             fi
             if cp "$root/bin/$name" "$target" 2>/dev/null; then
                 chmod +x "$target"
+                rm -f "$data/notice"
                 say "claude-local copied to $shown. Uninstalling the plugin does NOT remove this file: delete it yourself."
             else
-                say "claude-local could not be copied to $shown, so it only works inside Claude sessions."
+                say_once "claude-local could not be copied to $shown, so it only works inside Claude sessions."
             fi
         fi
+        ;;
+    *)
+        shown=$(cygpath -w "$root/bin/$name" 2>/dev/null) || shown=$root/bin/$name
+        say_once "claude-local was not copied because claude is not on the PATH, so it only works inside Claude sessions. For your terminal, copy $shown to a folder on your PATH."
         ;;
 esac
 

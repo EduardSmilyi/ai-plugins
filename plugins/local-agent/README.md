@@ -119,7 +119,9 @@ This deletes the plugin's data folder, with the settings and token in it.
 - Nothing technically restricts a worker's edits to the files in its brief. Review the diff.
 - Workers get no shell access with the documented flags, so they cannot run tests or builds.
 - Background sessions cannot use auto mode through a local server. Set `--permission-mode`.
-- On Windows, `claude-local` is a PowerShell script, so it is not available from `cmd`.
+- On Windows, the copy next to `claude` is a PowerShell script, so your own `cmd` or Git Bash terminal cannot run it. Use PowerShell.
+- Windows blocks PowerShell scripts by default. If you see "running scripts is disabled on this system", you can allow local scripts for your account with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. This changes a security setting, so check your organization's rules first.
+- Git Bash rewrites an argument that starts with `/` into a Windows path, so `claude-local -p "/local-agent ..."` arrives garbled there. Use PowerShell, or do not start the prompt with `/`.
 
 ## Troubleshooting
 
