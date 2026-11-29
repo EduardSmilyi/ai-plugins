@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# claude-local: runs Claude Code exactly like `claude`, but against the local
+# model configured in the local-agent plugin. Linux, macOS and Git Bash.
+# PowerShell uses claude-local.ps1.
+#
+# Every argument is passed through unchanged, as are stdin, stdout, stderr and
+# the exit code. The user-level settings.json is skipped; credentials are not
+# settings and are still used as-is.
+
+die() {
+    echo "claude-local: $*" >&2
+    exit 1
+}
+
+config=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
+# Written by the plugin's SessionStart hook; deleted when it is uninstalled.
+data=
+for dir in "${config//\\//}"/plugins/data/local-agent-*; do
+    if [ -f "$dir/env" ]; then
+        data=$dir
+        break
+    fi
+done
+[ -n "$data" ] || die "no settings found.
+  If the local-agent plugin is installed: run /plugin configure local-agent, then start a new session.
+  If you uninstalled it: this file is left over, delete it: $0"
+
+claude=$(command -v claude)
+case $claude in
+    */*) ;;
+    *) claude=$(dirname "$0")/claude ;;
+esac
+[ -x "$claude" ] || die 'the claude executable was not found on PATH.'
+
+# Claude Code does not apply the "env" block of a --settings file to the
+# variables it reads at startup (e.g. ANTHROPIC_BASE_URL), so export them here.
+while IFS= read -r line; do
+    if [[ $line =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; then
+        export "$line"
+    fi
+done <"$data/env"
+
+# The desktop app passes this to child processes. With it set, requests to the
+# local server fail with 401.
+unset CLAUDE_CODE_ENTRYPOINT
+
+# Our flags go first; anything the caller passes is forwarded after them.
+exec "$claude" --setting-sources project,local --settings "$data/settings.json" "$@"

@@ -1,0 +1,15 @@
+{
+  "name": "ai-plugins",
+  "description": "Claude Code plugins by Eduard Smilyi.",
+  "owner": {
+    "name": "Eduard Smilyi"
+  },
+  "plugins": [
+    {
+      "name": "local-agent",
+      "source": "./plugins/local-agent",
+      "description": "Run local-LLM Claude Code agents alongside cloud models (Windows, Linux, macOS).",
+      "category": "productivity"
+    }
+  ]
+}
