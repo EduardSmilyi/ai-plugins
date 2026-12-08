@@ -11,14 +11,14 @@ flowchart LR
     main["Claude Code session\n(cloud model)"] -->|"brief"| wrapper["claude-local\n(plugin options)"]
     wrapper --> worker["Claude Code worker"]
     worker --> server["Local LLM server"]
-    worker -->|"result or SendMessage"| main
+    worker -->|"JSON report"| main
 ```
 
 `claude-local` is `claude` with different settings: it skips the user-level `settings.json` and uses the server and model from the plugin's options. All arguments are passed through.
 
 So that a local session stays local, `claude-local` ignores `ANTHROPIC_API_KEY`, `ANTHROPIC_CUSTOM_HEADERS`, `CLAUDE_CODE_SUBAGENT_MODEL` and the cloud provider switches (`CLAUDE_CODE_USE_BEDROCK`, `_VERTEX` and the like), whether they come from your shell or from a project's settings.
 
-The built-in Agent tool cannot use the local model, so a worker is always a separate process. It can run one-shot, or as a background session that you can message and attach to.
+The built-in Agent tool cannot use the local model, so a worker is always a separate process. It runs one-shot with a JSON report, or as a background session that you can attach to.
 
 ## Requirements
 
@@ -82,29 +82,39 @@ Your user-level `settings.json` is not loaded, so permissions, hooks and plugins
 
 ### From a cloud session
 
-Name the local agent in your request, or type `/local-agent`.
+Three skills, one per way of working:
 
-| Request | Uses the local model |
+| Command | Who does what | Cloud review |
+| :--- | :--- | :--- |
+| `/local-agent:delegate` | The cloud model splits the work and keeps design and git; the local model does scoped tasks | Every result |
+| `/local-agent:plan` | The cloud model plans in Claude's plan mode; after you approve, the local model implements every step | Every step, against its check |
+| `/local-agent:solo` | The local model does the whole task in a background session | None |
+
+Typing `/local-agent` in the chat box lists all three. In `-p` prompts and scripts, write the full name.
+
+Claude also starts `delegate` and `plan` without the command when your request mentions the local model. `solo` starts only from its command, because nothing checks its result.
+
+| Request | Skill |
 | :--- | :--- |
-| `/local-agent find every TODO in src` | Yes, explicit |
-| "Use local-agent to add tests for the parser" | Yes, explicit |
-| "Run `claude-local` to summarize this module" | Yes, explicit |
-| "Have the local model rename these methods" | Yes, implicit |
-| "Offload this boilerplate to my local LLM" | Yes, implicit |
-| "Delegate this investigation locally" | Yes, implicit |
-| "Use a subagent to search the repo" | No, built-in agent |
-| "Add a web worker for image resizing" | No |
-| "Run the tests locally" | No |
+| `/local-agent:delegate find every TODO in src` | delegate |
+| "Have the local model rename these methods" | delegate |
+| "Offload this boilerplate to my local LLM" | delegate |
+| "Run `claude-local` to summarize this module" | delegate |
+| "Plan the caching layer and let the local model build it" | plan |
+| `/local-agent:solo add input validation to the signup form` | solo |
+| "Use a subagent to search the repo" | none, built-in agent |
+| "Plan the caching layer" | none, ordinary plan mode |
+| "Run the tests locally" | none |
 
-Claude decides from the skill description, so implicit requests are less certain than explicit ones.
+Automatic matches are less certain than the commands.
+
+**How workers run:** each worker is a `claude-local -p` process with only the file tools it needs, no shell, the rules in [reference/local-worker-rules.md](reference/local-worker-rules.md), and a JSON report checked against [reference/report.schema.json](reference/report.schema.json). Fixes continue the same worker session with `--resume`, so it keeps its context. Background sessions (`solo`, or `delegate` when you want to watch) can be followed with `claude-local agents`, `attach <id>`, `logs <id>` and `stop <id>`. The details are in [reference/worker.md](reference/worker.md).
 
 You can also run a one-shot worker yourself:
 
 ```powershell
-claude-local -p "List the C# files that define a service." --allowedTools "Read,Grep,Glob"
+claude-local -p "List the C# files that define a service." --tools "Read,Grep,Glob"
 ```
-
-The [skill](skills/local-agent/SKILL.md) describes permissions, background sessions and review.
 
 ## Remove
 
@@ -119,7 +129,10 @@ This deletes the plugin's data folder, with the settings and token in it.
 ## Limitations
 
 - Nothing technically restricts a worker's edits to the files in its brief. Review the diff.
-- Workers get no shell access with the documented flags, so they cannot run tests or builds.
+- Workers get no shell, so they cannot run tests or builds. The cloud model runs them in `delegate` and `plan`; in `solo` nobody does.
+- Background workers edit your checkout in place: the plugin's settings turn off the worktree isolation that background sessions otherwise require.
+- A background worker that hits a permission prompt waits (state `blocked`) until you answer it with `claude-local attach <id>`.
+- `/local-agent:plan` needs an interactive session, because it uses plan mode.
 - Background sessions cannot use auto mode through a local server. Set `--permission-mode`.
 - On Windows, the copy next to `claude` is a PowerShell script, so your own `cmd` or Git Bash terminal cannot run it. Use PowerShell.
 - Windows blocks PowerShell scripts by default. If you see "running scripts is disabled on this system", you can allow local scripts for your account with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. This changes a security setting, so check your organization's rules first.
@@ -127,7 +140,7 @@ This deletes the plugin's data folder, with the settings and token in it.
 
 ## Troubleshooting
 
-See the table in the [skill](skills/local-agent/SKILL.md#troubleshooting).
+See the table in [reference/worker.md](reference/worker.md#troubleshooting).
 
 ## License
 

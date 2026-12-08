@@ -64,7 +64,9 @@ if [ -n "$url" ] && [ -n "$model" ]; then
             printf '%s    %s: %s' "$separator" "$(json_string "${var%%=*}")" "$(json_string "${var#*=}")"
             separator=$',\n'
         done
-        printf '\n  }\n}\n'
+        # Background workers edit the checkout in place, like one-shot ones,
+        # instead of being made to work in a git worktree first.
+        printf '\n  },\n  "worktree": {\n    "bgIsolation": "none"\n  }\n}\n'
     } >"$data/settings.json"
 else
     rm -f "$data/env" "$data/settings.json"

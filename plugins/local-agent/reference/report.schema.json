@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["done", "partial", "blocked"],
+      "description": "done: the task is complete. partial: some of it is done. blocked: nothing useful could be done."
+    },
+    "summary": {
+      "type": "string",
+      "description": "What was done or found, in a few sentences."
+    },
+    "files_changed": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Paths of every file created or edited, relative to the project."
+    },
+    "assumptions": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Decisions made without being told."
+    },
+    "open_questions": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "What is unclear or left for the reviewer."
+    }
+  },
+  "required": ["status", "summary", "files_changed"]
+}

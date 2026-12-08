@@ -32,14 +32,14 @@
       "title": "Context window, tokens",
       "description": "Match your model",
       "default": 204800,
-      "min": 1
+      "min": 4064
     },
     "output_tokens": {
       "type": "number",
       "title": "Max output, tokens",
       "description": "Match your model",
       "default": 25600,
-      "min": 1
+      "min": 4064
     }
   }
 }
