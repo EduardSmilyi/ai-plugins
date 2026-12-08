@@ -3,7 +3,9 @@
 #
 # 1. Writes the plugin options where claude-local can read them. They go into
 #    the plugin's data folder, which uninstalling the plugin deletes.
-# 2. Copies claude-local next to claude, so it also works in your own terminal.
+# 2. Copies the worker rules and report schema there too, for
+#    `claude-local --worker`.
+# 3. Copies claude-local next to claude, so it also works in your own terminal.
 set -u
 
 # Git Bash gets Windows paths from Claude Code.
@@ -18,8 +20,7 @@ say() {
 # For problems the user may choose to live with: report each one only once.
 say_once() {
     if [ "$(cat "$data/notice" 2>/dev/null)" != "$1" ]; then
-        printf '%s
-' "$1" >"$data/notice"
+        printf '%s\n' "$1" >"$data/notice"
         say "$1"
     fi
 }
@@ -35,6 +36,11 @@ model=${CLAUDE_PLUGIN_OPTION_MODEL:-}
 # The files hold the token.
 umask 077
 mkdir -p "$data"
+# Kept in the data folder, where both this plugin's claude-local and the copy
+# next to claude find them.
+for file in local-worker-rules.md report.schema.json; do
+    cp "$root/reference/$file" "$data/$file"
+done
 if [ -n "$url" ] && [ -n "$model" ]; then
     vars=(
         "ANTHROPIC_BASE_URL=$url"

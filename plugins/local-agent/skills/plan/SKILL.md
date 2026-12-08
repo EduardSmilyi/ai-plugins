@@ -6,7 +6,7 @@ argument-hint: "[what to build]"
 
 # Plan, then the local agent builds
 
-You plan and review; the local LLM implements. Plugin folder: `${CLAUDE_PLUGIN_ROOT}`. The worker commands, flags, result format and troubleshooting are in `${CLAUDE_PLUGIN_ROOT}/reference/worker.md`.
+You plan and review; the local LLM implements. Plugin folder: `${CLAUDE_PLUGIN_ROOT}`. The result format, review checklist and troubleshooting are in `${CLAUDE_PLUGIN_ROOT}/reference/worker.md`.
 
 ## 1. Plan in plan mode
 
@@ -24,16 +24,30 @@ If plan mode is not available (for example in a `-p` session), stop and tell the
 
 ## 2. Build with the local agent
 
-After approval, do not implement steps yourself.
+After approval, do not implement steps yourself. Run each worker with `run_in_background: true`, from the folder you work in, and wait for the notification.
 
-1. The approved plan file (in `~/.claude/plans/`) is the brief. Pass its folder with `--add-dir`.
-2. **Step 1:** a one-shot run with the Edits preset (Investigation if the step only reads), prompt: "Read the plan at <plan file> and implement step 1 only."
-3. **Later steps:** `--resume <session_id>` with "Implement step N only." so the worker keeps its context. If a run reports context trouble or the worker loses track, start a fresh run for the next step.
-4. **After each step:**
+1. The approved plan file (in `~/.claude/plans/`) is the brief. Send it on stdin; the worker gets no access to the plan folder, so it cannot change the plan.
+2. **Step 1** (`--worker read` if the step only reads):
+
+   ```bash
+   claude-local --worker edit "Implement step 1 of the plan on stdin only." < '<plan file>'
+   ```
+
+   PowerShell: `Get-Content -Raw -Encoding UTF8 '<plan file>' | claude-local --worker edit "Implement step 1 of the plan on stdin only."`
+
+3. **Later steps** continue the same worker, so it keeps the plan and its context:
+
+   ```bash
+   claude-local --worker edit --resume <session_id> "Implement step N only."
+   ```
+
+   If the worker loses track or reports context trouble, start a fresh run as in step 1, with "Implement step N of the plan on stdin only."
+4. If a run ends with `subtype` `error_max_turns`, resume it once with "Finish the step and report."
+5. **After each step:**
    - review the diff against that step's acceptance check;
    - run the project's checks;
    - send at most two fix rounds;
    - if it still fails, stop and ask the user whether to take the step back.
-5. Do not continue past a step that failed its check.
+6. Do not continue past a step that failed its check.
 
 Finish with a summary: each step, its result, what you checked, and anything left open. Git operations stay with the user.

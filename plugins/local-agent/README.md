@@ -56,6 +56,7 @@ Never put a real token in this repository.
 | What | Where |
 | :--- | :--- |
 | Writes your options for `claude-local`, including the token **in plain text** | The plugin's data folder, `~/.claude/plugins/data/local-agent-ai-plugins/` |
+| Copies the worker rules and report schema for `claude-local --worker` | The same data folder |
 | Copies `claude-local` so you can use it in your own terminal | The folder that holds `claude` |
 
 Inside Claude sessions `claude-local` also works straight from the plugin's `bin/` folder. After an update or a change of options, start a new session to apply it.
@@ -79,6 +80,14 @@ claude-local --continue
 Before the first run, finish [Setup](#setup): configure the plugin, then start one `claude` session so that `claude-local` and its settings are written.
 
 Your user-level `settings.json` is not loaded, so permissions, hooks and plugins set there do not apply. Project settings still do.
+
+To start a scoped worker instead, put `--worker read` (file reading only) or `--worker edit` (file reading and editing) first. It has no shell, follows the [worker rules](reference/local-worker-rules.md), and prints a JSON report when it is done:
+
+```powershell
+claude-local --worker read "List the C# files that define a service."
+```
+
+Add `--bg` to run it as a background session that you can attach to. Any other `claude` argument still works after the mode, for example `--max-turns 80`. The details are in [reference/worker.md](reference/worker.md).
 
 ### From a cloud session
 
@@ -108,13 +117,7 @@ Claude also starts `delegate` and `plan` without the command when your request m
 
 Automatic matches are less certain than the commands.
 
-**How workers run:** each worker is a `claude-local -p` process with only the file tools it needs, no shell, the rules in [reference/local-worker-rules.md](reference/local-worker-rules.md), and a JSON report checked against [reference/report.schema.json](reference/report.schema.json). Fixes continue the same worker session with `--resume`, so it keeps its context. Background sessions (`solo`, or `delegate` when you want to watch) can be followed with `claude-local agents`, `attach <id>`, `logs <id>` and `stop <id>`. The details are in [reference/worker.md](reference/worker.md).
-
-You can also run a one-shot worker yourself:
-
-```powershell
-claude-local -p "List the C# files that define a service." --tools "Read,Grep,Glob"
-```
+**How workers run:** each worker is a `claude-local --worker` process: only the file tools it needs, no shell, the rules in [reference/local-worker-rules.md](reference/local-worker-rules.md), and a JSON report checked against [reference/report.schema.json](reference/report.schema.json). The brief or plan reaches it on stdin. Fixes and later plan steps continue the same worker session with `--resume`, so it keeps its context. Background sessions (`solo`, or `delegate` when you want to watch) can be followed with `claude-local agents`, `attach <id>`, `logs <id>` and `stop <id>`. The details are in [reference/worker.md](reference/worker.md).
 
 ## Remove
 
@@ -130,11 +133,13 @@ This deletes the plugin's data folder, with the settings and token in it.
 
 - Nothing technically restricts a worker's edits to the files in its brief. Review the diff.
 - Workers get no shell, so they cannot run tests or builds. The cloud model runs them in `delegate` and `plan`; in `solo` nobody does.
+- Workers edit the folder they start in. When the Claude session works in a git worktree, its workers edit that worktree and leave the main checkout alone.
 - Background workers edit your checkout in place: the plugin's settings turn off the worktree isolation that background sessions otherwise require.
 - A background worker that hits a permission prompt waits (state `blocked`) until you answer it with `claude-local attach <id>`.
 - `/local-agent:plan` needs an interactive session, because it uses plan mode.
 - Background sessions cannot use auto mode through a local server. Set `--permission-mode`.
 - On Windows, the copy next to `claude` is a PowerShell script, so your own `cmd` or Git Bash terminal cannot run it. Use PowerShell.
+- In PowerShell, `--worker` needs Claude Code's native build (`claude.exe`). npm installs `claude.cmd`, which runs through `cmd.exe` and garbles arguments with double quotes, so `claude-local` stops with an error instead. Run `claude install` to switch to the native build.
 - Windows blocks PowerShell scripts by default. If you see "running scripts is disabled on this system", you can allow local scripts for your account with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. This changes a security setting, so check your organization's rules first.
 - Git Bash rewrites an argument that starts with `/` into a Windows path, so `claude-local -p "/local-agent ..."` arrives garbled there. Use PowerShell, or do not start the prompt with `/`.
 

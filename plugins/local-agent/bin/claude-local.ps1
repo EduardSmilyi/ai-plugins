@@ -15,6 +15,11 @@
     The user-level settings.json is skipped, except by the background session
     commands (attach, logs, stop, kill, respawn, rm). Credentials
     (.credentials.json) are not settings and are still used as-is.
+
+    claude-local --worker read|edit [claude arguments]
+    starts a scoped worker: only the file tools of that mode, the worker rules,
+    and, unless --bg is given, a one-shot run that prints a JSON report.
+    Arguments after the mode can override the added flags.
 #>
 
 $configDir = if ($env:CLAUDE_CONFIG_DIR) {
@@ -56,8 +61,53 @@ function ConvertTo-NativeArgument([string]$value) {
     # Double the backslashes before a quote, including the closing one.
     '"' + ($value -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"'
 }
-$buildCommandLine = $args.Count -gt 0 -and $PSVersionTable.PSVersion -lt [version]'7.3' -and
-    $claude.Source -like '*.exe'
+
+# The caller's arguments, without --worker and its mode.
+$rest = @($args)
+$workerFlags = @()
+$workerEnv = $false
+if ($rest.Count -gt 0 -and $rest[0] -ceq '--worker') {
+    # --tools takes a list, so it goes first: anything after it that is not a
+    # flag, such as the prompt, would be read as one more tool.
+    $mode = if ($rest.Count -gt 1) { $rest[1] } else { '' }
+    switch -CaseSensitive ($mode) {
+        'read' { $workerFlags = @('--tools', 'Read,Grep,Glob') }
+        'edit' { $workerFlags = @('--tools', 'Read,Grep,Glob,Edit,Write', '--permission-mode', 'acceptEdits') }
+        default {
+            [Console]::Error.WriteLine('usage: claude-local --worker read|edit [claude arguments]')
+            exit 2
+        }
+    }
+    $rest = @($rest | Select-Object -Skip 2)
+    # The SessionStart hook copies these from the plugin.
+    $rules = Join-Path $data.FullName 'local-worker-rules.md'
+    $schema = Join-Path $data.FullName 'report.schema.json'
+    foreach ($file in $rules, $schema) {
+        if (-not (Test-Path -LiteralPath $file)) {
+            [Console]::Error.WriteLine("claude-local: $file is missing. Start a new Claude session to write it.")
+            exit 1
+        }
+    }
+    $workerFlags += '--append-system-prompt-file', $rules
+    if (-not ($rest | Where-Object { $_ -ceq '--bg' -or $_ -ceq '--background' })) {
+        $workerFlags += '-p', '--output-format', 'json',
+            '--json-schema', (Get-Content -Raw -LiteralPath $schema -Encoding UTF8),
+            '--permission-prompts', 'none', '--exclude-dynamic-system-prompt-sections', '--max-turns', '40'
+        $workerEnv = $true
+    }
+}
+
+$buildCommandLine = ($workerFlags.Count + $rest.Count) -gt 0 -and
+    $PSVersionTable.PSVersion -lt [version]'7.3' -and $claude.Source -like '*.exe'
+
+# npm installs claude.cmd, which runs through cmd.exe. That loses double quotes
+# and empty arguments whatever PowerShell does, so claude would get different
+# arguments. The report schema of --worker always has quotes.
+if ($claude.Source -notlike '*.exe' -and
+    @(@($workerFlags) + @($rest) | ForEach-Object { $_ } | Where-Object { "$_" -eq '' -or "$_" -match '"' }).Count -gt 0) {
+    [Console]::Error.WriteLine("claude-local: $($claude.Source) runs through cmd.exe, which garbles arguments that hold double quotes or are empty (--worker always passes one). Switch to Claude Code's native build with ``claude install``, then try again.")
+    exit 1
+}
 
 # Run with `&`, this script shares the caller's process, so remember every
 # variable it changes and put it back afterwards.
@@ -98,12 +148,23 @@ try {
     # claude does not recognize the background session commands after other
     # flags (it would send them to the model as a prompt), so those get none.
     $flags = @()
-    if ($args.Count -eq 0 -or $args[0] -cnotin 'attach', 'logs', 'stop', 'kill', 'respawn', 'rm') {
+    if ($rest.Count -eq 0 -or $rest[0] -cnotin 'attach', 'logs', 'stop', 'kill', 'respawn', 'rm') {
         $flags = '--setting-sources', 'project,local', '--settings', (Join-Path $data.FullName 'settings.json')
     }
+    if ($workerEnv) {
+        # No memory instructions in every request, and a stopped server fails
+        # in seconds instead of after a long series of retries. A value the
+        # caller set wins, e.g. more retries for a server that answers 503
+        # while it loads the model.
+        if (-not $env:CLAUDE_CODE_DISABLE_AUTO_MEMORY) { Set-ScopedEnv 'CLAUDE_CODE_DISABLE_AUTO_MEMORY' '1' }
+        if (-not $env:CLAUDE_CODE_MAX_RETRIES) { Set-ScopedEnv 'CLAUDE_CODE_MAX_RETRIES' '3' }
+    }
+    # The worker flags hold the report schema, which has quotes, so they go
+    # through the same quoting as the caller's arguments.
+    $passed = @($workerFlags) + @($rest | ForEach-Object { $_ })
     if ($buildCommandLine) {
         # An unquoted a,b arrives as an array: pass its items one by one.
-        $line = @($args | ForEach-Object { $_ } | ForEach-Object { ConvertTo-NativeArgument $_ }) -join ' '
+        $line = @($passed | ForEach-Object { ConvertTo-NativeArgument $_ }) -join ' '
         Set-ScopedEnv 'CLAUDE_LOCAL_ARGS' $line
     }
 
@@ -129,12 +190,12 @@ try {
         if ($buildCommandLine) {
             $piped | & $claude.Source @flags --% %CLAUDE_LOCAL_ARGS%
         } else {
-            $piped | & $claude.Source @flags @args
+            $piped | & $claude.Source @flags @passed
         }
     } elseif ($buildCommandLine) {
         & $claude.Source @flags --% %CLAUDE_LOCAL_ARGS%
     } else {
-        & $claude.Source @flags @args
+        & $claude.Source @flags @passed
     }
     $exitCode = $LASTEXITCODE
 } finally {

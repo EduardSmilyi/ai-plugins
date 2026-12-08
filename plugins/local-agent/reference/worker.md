@@ -1,52 +1,52 @@
 # Running local workers
 
-Shared by the `delegate`, `plan` and `solo` skills. `<plugin>` below is the plugin folder named in the skill you are following. Use full long paths everywhere: a short Windows path such as `NAME~1` makes the worker's file access fail.
+Shared by the `delegate`, `plan` and `solo` skills.
 
 `claude-local` is `claude` running against the local LLM from the plugin's options. It takes every `claude` flag. The built-in Agent tool cannot use the local model, so a worker is always a separate `claude-local` process.
 
+## What `--worker` adds
+
+`claude-local --worker read|edit [claude arguments]` starts a scoped worker. It must be the first argument.
+
+| Mode | Tools | Permissions |
+| :--- | :--- | :--- |
+| `read` | Read, Grep, Glob | read only |
+| `edit` | Read, Grep, Glob, Edit, Write | edits inside the working folder are accepted |
+
+- **Always:** no shell, and the worker rules (scope, no git, no questions, the report). Do not repeat those rules in a brief.
+- **Unless `--bg` is given:** a one-shot run (`-p`) that prints one JSON object with a report checked against the report schema, turns approval prompts into denials instead of a hang, stops after 40 turns, and leaves out the memory instructions. A stopped server fails within seconds; to allow more retries, for example for a server that answers 503 while it loads the model, set `CLAUDE_CODE_MAX_RETRIES` before the call.
+- Arguments after the mode are passed to `claude` after these flags, so they can override them, for example `--max-turns 80`.
+- Put the prompt right after the mode. A prompt placed after a list flag such as `--add-dir` or `--allowedTools` is read as one more value of that flag.
+
 ## The brief
 
-The worker starts with no memory of this conversation. Write a brief file in the scratchpad directory (or, for `plan`, use the approved plan file) with:
+The worker starts with no memory of this conversation. Send it on stdin, so it needs no file and no turn to read one:
 
 - Goal, and what done looks like.
 - The exact files in scope, by path.
 - The project rules that apply (from `CLAUDE.md` or `AGENTS.md`), quoted, since the worker may not weigh them as you do.
 - Facts you already found, so the worker does not search again: function names, line ranges, patterns to copy.
 
-The worker's own rules (scope, no git, no questions, the report) come from `<plugin>/reference/local-worker-rules.md`; do not repeat them.
-
-## One-shot run
-
-Put the prompt right after `-p`. A prompt placed after `--tools`, `--allowedTools`, `--disallowedTools` or `--add-dir` is read as one more value of that flag.
-
 Bash:
 
 ```bash
-claude-local -p "Read the brief at <brief file> and carry it out." \
-  --output-format json --json-schema "$(cat '<plugin>/reference/report.schema.json')" \
-  --append-system-prompt-file '<plugin>/reference/local-worker-rules.md' \
-  --permission-prompts none --exclude-dynamic-system-prompt-sections --max-turns 40 \
-  <preset> --add-dir '<brief folder>'
+claude-local --worker edit "Carry out the brief on stdin." <<'EOF'
+<brief>
+EOF
 ```
 
 PowerShell:
 
 ```powershell
-claude-local -p "Read the brief at <brief file> and carry it out." `
-  --output-format json --json-schema (Get-Content -Raw '<plugin>\reference\report.schema.json') `
-  --append-system-prompt-file '<plugin>\reference\local-worker-rules.md' `
-  --permission-prompts none --exclude-dynamic-system-prompt-sections --max-turns 40 `
-  <preset> --add-dir '<brief folder>'
+@'
+<brief>
+'@ | claude-local --worker edit "Carry out the brief on stdin."
 ```
 
-| Preset | Flags |
-| :--- | :--- |
-| Investigation | `--tools "Read,Grep,Glob"` |
-| Edits | `--permission-mode acceptEdits --tools "Read,Grep,Glob,Edit,Write"` |
-
-- **Why these flags:** `--tools` loads only those tools, so the worker has no shell and a shorter system prompt, which matters for a small local context window. `--permission-prompts none` turns any approval prompt into a denial instead of a hang. `--exclude-dynamic-system-prompt-sections` keeps the start of every prompt identical, so local servers that cache prompt prefixes reuse it. `--max-turns` stops a looping worker.
-- **Edits stay inside the project.** `acceptEdits` covers the working folder and `--add-dir` folders only; anything else is denied.
-- Run it with the shell tool and `run_in_background: true`; you are notified when it exits. Short investigations can run in the foreground.
+- The quoted heredoc (`<<'EOF'`) and the single-quoted here-string (`@'`, with `'@` at the start of its line) pass the brief unchanged, quotes and `$` included.
+- Run it from the folder you work in, with the shell tool and `run_in_background: true`; you are notified when it exits. Short `read` runs can run in the foreground.
+- **Git worktrees:** run from a worktree and the worker edits that worktree; the main checkout is not touched.
+- Edits outside the working folder are denied. Add `--add-dir '<folder>'` after the prompt when the task needs another folder.
 - Run one worker at a time: a local server usually serves one request at a time. Run several only if the user says the server handles it.
 
 ## Reading the result
@@ -55,30 +55,29 @@ stdout is one JSON object:
 
 | Field | Use |
 | :--- | :--- |
-| `structured_output` | The report: `status`, `summary`, `files_changed`, `assumptions`, `open_questions` |
-| `session_id` | Pass to `--resume` for a fix round |
-| `is_error`, `subtype` | `subtype` is `success` when the run finished normally |
+| `is_error` | `true`: the run failed, whatever `subtype` says (for example, the server is down). Read `result` for the reason. |
+| `subtype` | `success`, or `error_max_turns` when the worker hit the turn limit: resume once with "Finish the step and report." |
+| `structured_output` | The report: `status` (`done`, `partial`, `blocked`), `summary`, `files_changed`, `assumptions`, `open_questions` |
+| `session_id` | Pass to `--resume` for a fix round or the next step |
 | `permission_denials` | Tool calls that were refused; often the reason for `partial` or `blocked` |
 | `result` | The worker's final text; use it when `structured_output` is missing (some local models cannot produce it) |
 
 ## Fix round
 
-Continue the same worker with its context, instead of writing a new brief. Same flags as the run, plus `--resume`:
+Continue the same worker with its context instead of writing a new brief:
 
 ```bash
-claude-local -p "Fix these review findings: 1. ... 2. ..." --resume <session_id> <same flags>
+claude-local --worker edit --resume <session_id> "Fix: 1. ... 2. ..."
 ```
 
 Give at most two fix rounds for one task. If it still fails, take the task back and do it yourself.
 
 ## Background session
 
-For work the user wants to watch, or `solo`. It is an interactive session running in the background, with no JSON report.
+For `solo`, or when the user wants to watch or steer a worker. It is an interactive session running in the background, with no JSON report. It edits the checkout in place, or the worktree it was started in.
 
 ```bash
-claude-local --bg "Read the brief at <brief file> and carry it out." --name local-<task> \
-  --append-system-prompt-file '<plugin>/reference/local-worker-rules.md' \
-  --permission-mode acceptEdits --tools "Read,Grep,Glob,Edit,Write" --add-dir '<brief folder>'
+claude-local --worker edit --bg "<prompt>" --name local-<task>
 ```
 
 - It prints `backgrounded · <id> · <name>`. Note the id: `stop` and `logs` need it, not the name.
@@ -92,8 +91,8 @@ claude-local --bg "Read the brief at <brief file> and carry it out." --name loca
 
 ## Review
 
-- Treat the report as unverified. Check `git status` and `git diff`: every changed file must be in the brief and in `files_changed`.
-- Read the diff for scope creep, deleted code, placeholder code and changed tests.
+- Treat the report as unverified. Note `git status --porcelain` before a run, so changes that were already there are not blamed on the worker.
+- Start with `git diff --stat`: every changed file must be in the brief and in `files_changed`. Then read the diff for scope creep, deleted code, placeholder code and changed tests.
 - Run the project's checks (tests, build, lint) yourself: the worker cannot.
 - Never ask a worker to do something that was denied or blocked in this session.
 
@@ -103,14 +102,17 @@ claude-local --bg "Read the brief at <brief file> and carry it out." --name loca
 | :--- | :--- |
 | `claude-local` not found | Start a new session with the plugin enabled. |
 | `no settings found` | The user runs `/plugin configure local-agent`, then starts a new session. On Windows the setup hook needs Git for Windows. |
+| `local-worker-rules.md is missing` | Start a new session: the setup hook writes it. |
+| `usage: claude-local --worker read\|edit` | Give the mode right after `--worker`. |
+| `claude.cmd runs through cmd.exe, which garbles arguments` | Claude Code was installed with npm. The user switches to the native build with `claude install`. Until then, run workers from Bash. |
 | Changed options have no effect | Start a new session: the hook applies them at session start. |
 | `401 missing or wrong API key` | The user re-enters the token with `/plugin configure local-agent`, then starts a new session. |
-| Connection errors | Is the local server running, and does it match the Server URL option? |
-| Edits denied | A path outside the project, or a short `~1` path. Use long paths, and `--add-dir` for other folders. |
-| `"..." was read as a value of --tools` | Put the prompt before the list flags. |
+| Connection errors, `is_error` within seconds | Is the local server running, and does it match the Server URL option? |
+| Edits denied | A path outside the working folder, or a short Windows path such as `NAME~1`. Use long paths, and `--add-dir` for other folders. |
+| `"..." was read as a value of --add-dir` | Put the prompt right after the mode. |
 | `structured_output` missing | Read `result` instead. |
 | `Workspace not trusted` | See Background session. |
-| `Auto mode can't check actions in this session` | The worker was started in auto mode. Stop it and set `--permission-mode`. |
+| `Auto mode can't check actions in this session` | The worker was started in auto mode. Stop it and start it with `--worker`. |
 | `claude.ai connectors are disabled`, `unrecognized_model` | Expected with a local model. |
 
-Never read, print or copy the files in the plugin's data folder (`~/.claude/plugins/data/local-agent-*`): they hold the token. The user sets values with `/plugin configure local-agent`; never ask for them in chat.
+Never read, print or copy the files in the plugin's data folder (`~/.claude/plugins/data/local-agent-*`): they hold the token. `--worker` reads what it needs from there itself. The user sets values with `/plugin configure local-agent`; never ask for them in chat.

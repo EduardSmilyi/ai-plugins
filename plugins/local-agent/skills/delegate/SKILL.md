@@ -6,7 +6,7 @@ argument-hint: "[task]"
 
 # Delegate to the local agent
 
-You are the lead: you decide what to do and check the result. The local LLM does the scoped work. Plugin folder: `${CLAUDE_PLUGIN_ROOT}`. Read `${CLAUDE_PLUGIN_ROOT}/reference/worker.md` before the first run: it has the commands, flags, result format and troubleshooting.
+You are the lead: you decide what to do and check the result. The local LLM does the scoped work. Read `${CLAUDE_PLUGIN_ROOT}/reference/worker.md` before the first run: it has the brief, the result format, background sessions and troubleshooting.
 
 ## 1. Split the work
 
@@ -14,17 +14,42 @@ You are the lead: you decide what to do and check the result. The local LLM does
 - **Keep:** design decisions, security-sensitive code, permission or config changes, git operations, and the final review.
 - If the user explicitly asks to delegate something on the keep list, do it, with a one-line warning.
 - Rules in the project's `CLAUDE.md` take precedence.
+- Batch small related tasks into one brief: each run costs a worker start-up.
 
 ## 2. Brief and run
 
-1. Write the brief as described in `worker.md`.
-2. Run a one-shot worker with the Investigation or Edits preset. Use Edits only when the brief names the files.
-3. Use a background session instead only when the user wants to watch or steer the worker.
+1. Note `git status --porcelain`.
+2. Write the brief as described in `worker.md` and send it on stdin. Use `--worker edit` only when the brief names the files; use `--worker read` for investigation.
+
+   Bash:
+
+   ```bash
+   claude-local --worker edit "Carry out the brief on stdin." <<'EOF'
+   <brief>
+   EOF
+   ```
+
+   PowerShell:
+
+   ```powershell
+   @'
+   <brief>
+   '@ | claude-local --worker edit "Carry out the brief on stdin."
+   ```
+
+3. Run it with `run_in_background: true` and wait for the notification.
+4. Use a background session (`--bg`, see `worker.md`) instead only when the user wants to watch or steer the worker.
 
 ## 3. Review and fix
 
-1. Read the report, then review as described in `worker.md`: `git diff`, scope, the project's checks.
-2. Send problems back with a fix round (`--resume <session_id>`), at most two per task.
-3. If it still fails, take the task back and do it yourself.
+1. Read the result: `is_error`, `subtype`, then the report in `structured_output`.
+2. Review as described in `worker.md`: `git diff --stat`, then the diff, then the project's checks.
+3. Send problems back to the same worker, at most two rounds per task:
+
+   ```bash
+   claude-local --worker edit --resume <session_id> "Fix: 1. ... 2. ..."
+   ```
+
+4. If it still fails, take the task back and do it yourself.
 
 Tell the user what the worker changed, what you checked, and anything left open.

@@ -7,6 +7,11 @@
 # the exit code. The user-level settings.json is skipped, except by the
 # background session commands (see the end of this file). Credentials are not
 # settings and are still used as-is.
+#
+# claude-local --worker read|edit [claude arguments]
+#   Starts a scoped worker: only the file tools of that mode, the worker rules,
+#   and, unless --bg is given, a one-shot run that prints a JSON report.
+#   Arguments after the mode can override the added flags.
 
 die() {
     echo "claude-local: $*" >&2
@@ -60,5 +65,41 @@ case ${1-} in
     (attach | logs | stop | kill | respawn | rm) exec "$claude" "$@" ;;
 esac
 
+worker=()
+if [ "${1-}" = --worker ]; then
+    # --tools takes a list, so it goes first: anything after it that is not a
+    # flag, such as the prompt, would be read as one more tool.
+    case ${2-} in
+        (read) worker=(--tools Read,Grep,Glob) ;;
+        (edit) worker=(--tools Read,Grep,Glob,Edit,Write --permission-mode acceptEdits) ;;
+        (*)
+            echo 'usage: claude-local --worker read|edit [claude arguments]' >&2
+            exit 2
+            ;;
+    esac
+    shift 2
+    # The SessionStart hook copies these from the plugin.
+    for file in local-worker-rules.md report.schema.json; do
+        [ -f "$data/$file" ] || die "$data/$file is missing. Start a new Claude session to write it."
+    done
+    worker+=(--append-system-prompt-file "$data/local-worker-rules.md")
+    background=
+    for arg in "$@"; do
+        case $arg in
+            (--bg | --background) background=1 ;;
+        esac
+    done
+    if [ -z "$background" ]; then
+        worker+=(-p --output-format json --json-schema "$(cat "$data/report.schema.json")"
+            --permission-prompts none --exclude-dynamic-system-prompt-sections --max-turns 40)
+        # No memory instructions in every request, and a stopped server fails
+        # in seconds instead of after a long series of retries. A value the
+        # caller set wins, e.g. more retries for a server that answers 503
+        # while it loads the model.
+        export CLAUDE_CODE_DISABLE_AUTO_MEMORY=${CLAUDE_CODE_DISABLE_AUTO_MEMORY:-1}
+        export CLAUDE_CODE_MAX_RETRIES=${CLAUDE_CODE_MAX_RETRIES:-3}
+    fi
+fi
+
 # Our flags go first; anything the caller passes is forwarded after them.
-exec "$claude" --setting-sources project,local --settings "$data/settings.json" "$@"
+exec "$claude" --setting-sources project,local --settings "$data/settings.json" "${worker[@]}" "$@"
