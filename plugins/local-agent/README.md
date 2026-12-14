@@ -117,6 +117,9 @@ Claude also starts `delegate` and `plan` without the command when your request m
 
 Automatic matches are less certain than the commands.
 
+**Documents and other data:** the cloud model plans from file names, counts and formats, and leaves reading the contents to the local model. When the structure of the files affects the plan, it may open up to three samples, and asks you first if they may hold personal or confidential data. What a worker can read depends on your local model and tools. Where needed, the cloud session first converts the files with the tools on your machine, without looking at the result. If you want the cloud model to read all the files, say so in your request.
+
+
 **How workers run:** each worker is a `claude-local --worker` process: only the file tools it needs, no shell, the rules in [reference/local-worker-rules.md](reference/local-worker-rules.md), and a JSON report checked against [reference/report.schema.json](reference/report.schema.json). The brief or plan reaches it on stdin. Fixes and later plan steps continue the same worker session with `--resume`, so it keeps its context. Background sessions (`solo`, or `delegate` when you want to watch) can be followed with `claude-local agents`, `attach <id>`, `logs <id>` and `stop <id>`. The details are in [reference/worker.md](reference/worker.md).
 
 ## Remove
@@ -132,7 +135,8 @@ This deletes the plugin's data folder, with the settings and token in it.
 ## Limitations
 
 - Nothing technically restricts a worker's edits to the files in its brief. Review the diff.
-- Workers get no shell, so they cannot run tests or builds. The cloud model runs them in `delegate` and `plan`; in `solo` nobody does.
+- A worker's report goes to the cloud model, and so do the result files it reviews. Workers are told to leave personal details out of the report, but nothing enforces that.
+- Workers get no shell, so they cannot run tests or builds. The cloud model runs them in `delegate` and `plan`; in `solo` nobody does. They also cannot convert files they are unable to read.
 - Workers edit the folder they start in. When the Claude session works in a git worktree, its workers edit that worktree and leave the main checkout alone.
 - Background workers edit your checkout in place: the plugin's settings turn off the worktree isolation that background sessions otherwise require.
 - A background worker that hits a permission prompt waits (state `blocked`) until you answer it with `claude-local attach <id>`.

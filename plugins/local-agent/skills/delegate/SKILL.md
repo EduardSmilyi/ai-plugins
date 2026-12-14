@@ -10,7 +10,7 @@ You are the lead: you decide what to do and check the result. The local LLM does
 
 ## 1. Split the work
 
-- **Delegate:** investigation, mechanical refactors, boilerplate, tests for existing behavior, and code from a decided design scoped to named files.
+- **Delegate:** investigation, working through documents or records, mechanical refactors, boilerplate, tests for existing behavior, and code from a decided design scoped to named files.
 - **Keep:** design decisions, security-sensitive code, permission or config changes, git operations, and the final review.
 - If the user explicitly asks to delegate something on the keep list, do it, with a one-line warning.
 - Rules in the project's `CLAUDE.md` take precedence.
@@ -19,7 +19,7 @@ You are the lead: you decide what to do and check the result. The local LLM does
 ## 2. Brief and run
 
 1. Note `git status --porcelain`.
-2. Write the brief as described in `worker.md` and send it on stdin. Use `--worker edit` only when the brief names the files; use `--worker read` for investigation.
+2. Write the brief as described in `worker.md` and send it on stdin. When the task works through documents, records or other data, follow its section "Task data": do not work through the data yourself, and make sure the worker can read it. Use `--worker edit` only when the brief names the files; use `--worker read` for investigation.
 
    Bash:
 
@@ -43,7 +43,7 @@ You are the lead: you decide what to do and check the result. The local LLM does
 ## 3. Review and fix
 
 1. Read the result: `is_error`, `subtype`, then the report in `structured_output`.
-2. Review as described in `worker.md`: `git diff --stat`, then the diff, then the project's checks.
+2. Review as described in `worker.md`: `git diff --stat`, then the diff, then the project's checks. For data, use the review in "Task data".
 3. Send problems back to the same worker, at most two rounds per task:
 
    ```bash

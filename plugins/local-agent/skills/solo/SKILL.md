@@ -33,6 +33,8 @@ The local LLM does the whole task; you only start it and report how to follow it
    claude-local --worker edit --bg $request --name local-<task>
    ```
 
+   If the request is about files the worker may not be able to read, first make them readable as described in `worker.md`, section "Task data", without opening them. Then add a line to the request that names the folder with the copies and tells the worker to read each file in it.
+
 2. **Report:** tell the user the session id from the `backgrounded · <id> · <name>` line and these commands, then stop:
    - `claude-local attach <id>` to watch, answer prompts, or give follow-ups;
    - `claude-local logs <id>` for recent output;

@@ -12,8 +12,11 @@ Project rules that apply (from CLAUDE.md or AGENTS.md), quoted.
 ## Files
 Files to change or create, and existing code to reuse, by path.
 
+## Data
+Only when the task works through data: where it is, how much (counted by a command) and in what formats, and the batches with their file names. What is not yet known about it, and which step finds it out. What to record for each item, and in which file.
+
 ## Steps
-1. **<Step name>**
+1. **<Step name>** (add "(lead)" when the step runs a command or script)
    - Files: <paths>
    - Do: <what to change, specific enough for a worker with no other context>
    - Check: <how the reviewer confirms this step is done>
