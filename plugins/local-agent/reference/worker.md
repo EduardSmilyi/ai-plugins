@@ -96,7 +96,8 @@ claude-local --worker edit --bg "<prompt>" --name local-<task>
 - It prints `backgrounded · <id> · <name>`. Note the id: `stop` and `logs` need it, not the name.
 - **State:** `claude-local agents --json --all` lists `id`, `sessionId`, `name`, `state` (`working`, `blocked`, `done`, `failed`, `stopped`) and `status`.
 - **`blocked`** means it waits for a permission prompt. Tell the user to answer it with `claude-local attach <id>`. Do not loosen the worker's permissions to get past it.
-- **Output:** `claude-local logs <id>`.
+- **Output:** `claude-local logs <id>`. It is hundreds of KB of raw terminal screens with control codes, repeated per frame, and the final message is followed by spinner frames: extract it with a script, and do not read the log or its tail directly. `agents --json --all` lists every session ever started, so filter it to your id.
+- The `backgrounded` message suggests `claude attach|logs|stop`; use the `claude-local` forms.
 - **Follow-ups:** the user attaches and types. `claude-local --resume` on a running session starts a copy instead of continuing it, so do not use it for messages.
 - **Stop:** `claude-local stop <id>`. Stop only sessions you started, and only when the work is accepted or abandoned.
 - Never use auto mode: its safety check does not work through a local server, so every action is refused.

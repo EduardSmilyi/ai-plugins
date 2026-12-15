@@ -97,11 +97,11 @@ Three skills, one per way of working:
 | :--- | :--- | :--- |
 | `/local-agent:delegate` | The cloud model splits the work and keeps design and git; the local model does scoped tasks | Every result |
 | `/local-agent:plan` | The cloud model plans in Claude's plan mode; after you approve, the local model implements every step | Every step, against its check |
-| `/local-agent:solo` | The local model does the whole task in a background session | None |
+| `/local-agent:solo` | The local model does the whole task in a background session; only its final result is shown in the chat | None |
 
 Typing `/local-agent` in the chat box lists all three. In `-p` prompts and scripts, write the full name.
 
-Claude also starts `delegate` and `plan` without the command when your request mentions the local model. `solo` starts only from its command, because nothing checks its result.
+Claude also starts `delegate` and `plan` without the command when your request mentions the local model. `solo` starts only from its command, because nothing checks its result. The first `solo` run in a conversation reminds you that `claude-local` in your own terminal is more efficient: it shows every step live, while the chat shows only the result and spends cloud tokens on it.
 
 | Request | Skill |
 | :--- | :--- |
