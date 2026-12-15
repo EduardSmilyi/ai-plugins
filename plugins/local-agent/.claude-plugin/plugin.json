@@ -3,7 +3,9 @@
   "version": "0.9.3",
   "description": "Run local-LLM Claude Code agents alongside cloud models (Windows, Linux, macOS).",
   "author": {
-    "name": "Eduard Smilyi"
+    "name": "Eduard Smilyi",
+    "url": "https://eduardsmilyi.github.io",
+    "email": "eduard.smilyi@gmail.com"
   },
   "repository": "https://github.com/EduardSmilyi/ai-plugins",
   "license": "MIT",

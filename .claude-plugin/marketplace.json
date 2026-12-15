@@ -8,6 +8,11 @@
     {
       "name": "local-agent",
       "source": "./plugins/local-agent",
+      "author": {
+        "name": "Eduard Smilyi",
+        "url": "https://eduardsmilyi.github.io",
+        "email": "eduard.smilyi@gmail.com"
+      },
       "description": "Run local-LLM Claude Code agents alongside cloud models (Windows, Linux, macOS).",
       "category": "productivity"
     }
