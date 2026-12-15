@@ -31,7 +31,7 @@ $configDir = if ($env:CLAUDE_CONFIG_DIR) {
 # The folder of the published marketplace wins over any other install.
 $data = Get-ChildItem -Path (Join-Path $configDir 'plugins\data\local-agent-*') -Directory -ErrorAction SilentlyContinue |
     Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'env') } |
-    Sort-Object { $_.Name -ne 'local-agent-ai-plugins' } |
+    Sort-Object { $_.Name -ne 'local-agent-eduardsmilyi-ai-plugins' } |
     Select-Object -First 1
 if (-not $data) {
     [Console]::Error.WriteLine(@"

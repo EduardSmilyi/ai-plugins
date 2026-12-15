@@ -1,4 +1,4 @@
-# ai-plugins
+# eduardsmilyi-ai-plugins
 
 A [Claude Code plugin marketplace](https://code.claude.com/docs/en/plugin-marketplaces).
 
@@ -19,7 +19,7 @@ claude plugin marketplace add EduardSmilyi/ai-plugins
 Install a plugin:
 
 ```powershell
-claude plugin install local-agent@ai-plugins
+claude plugin install local-agent@eduardsmilyi-ai-plugins
 ```
 
 Some plugins need configuring first; see the plugin's README.
@@ -27,21 +27,21 @@ Some plugins need configuring first; see the plugin's README.
 ## Update
 
 ```powershell
-claude plugin marketplace update ai-plugins
+claude plugin marketplace update eduardsmilyi-ai-plugins
 ```
 
 ```powershell
-claude plugin update local-agent@ai-plugins
+claude plugin update local-agent@eduardsmilyi-ai-plugins
 ```
 
 ## Remove
 
 ```powershell
-claude plugin uninstall local-agent@ai-plugins
+claude plugin uninstall local-agent@eduardsmilyi-ai-plugins
 ```
 
 ```powershell
-claude plugin marketplace remove ai-plugins
+claude plugin marketplace remove eduardsmilyi-ai-plugins
 ```
 
 Check the plugin's README: it may have placed files outside the plugin.

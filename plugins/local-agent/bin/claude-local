@@ -23,7 +23,7 @@ config=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
 # The folder of the published marketplace wins over any other install.
 base=${config//\\//}/plugins/data
 data=
-for dir in "$base/local-agent-ai-plugins" "$base"/local-agent-*; do
+for dir in "$base/local-agent-eduardsmilyi-ai-plugins" "$base"/local-agent-*; do
     if [ -f "$dir/env" ]; then
         data=$dir
         break

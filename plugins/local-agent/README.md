@@ -33,7 +33,7 @@ claude plugin marketplace add EduardSmilyi/ai-plugins
 ```
 
 ```powershell
-claude plugin install local-agent@ai-plugins
+claude plugin install local-agent@eduardsmilyi-ai-plugins
 ```
 
 ## Setup
@@ -55,7 +55,7 @@ Never put a real token in this repository.
 
 | What | Where |
 | :--- | :--- |
-| Writes your options for `claude-local`, including the token **in plain text** | The plugin's data folder, `~/.claude/plugins/data/local-agent-ai-plugins/` |
+| Writes your options for `claude-local`, including the token **in plain text** | The plugin's data folder, `~/.claude/plugins/data/local-agent-eduardsmilyi-ai-plugins/` |
 | Copies the worker rules and report schema for `claude-local --worker` | The same data folder |
 | Copies `claude-local` so you can use it in your own terminal | The folder that holds `claude` |
 
@@ -125,7 +125,7 @@ Automatic matches are less certain than the commands.
 ## Remove
 
 ```powershell
-claude plugin uninstall local-agent@ai-plugins
+claude plugin uninstall local-agent@eduardsmilyi-ai-plugins
 ```
 
 This deletes the plugin's data folder, with the settings and token in it.
