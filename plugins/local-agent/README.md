@@ -40,6 +40,13 @@ claude plugin install local-agent@eduardsmilyi-ai-plugins
 
 1. In Claude Code, run `/plugin configure local-agent` and enter the values.
 2. Start a new session.
+3. **Windows only**, to run `claude-local` in your own PowerShell window: allow local scripts for your account once. Windows blocks them by default. Claude sessions do not need this.
+
+   ```powershell
+   Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+   ```
+
+   Scripts made on your computer then run, and unsigned downloaded scripts are still blocked. This changes a security setting, so check your organization's rules first. `Get-ExecutionPolicy -List` shows the current values.
 
 | Option | Meaning |
 | :--- | :--- |
@@ -144,12 +151,14 @@ This deletes the plugin's data folder, with the settings and token in it.
 - Background sessions cannot use auto mode through a local server. Set `--permission-mode`.
 - On Windows, the copy next to `claude` is a PowerShell script, so your own `cmd` or Git Bash terminal cannot run it. Use PowerShell.
 - In PowerShell, `--worker` needs Claude Code's native build (`claude.exe`). npm installs `claude.cmd`, which runs through `cmd.exe` and garbles arguments with double quotes, so `claude-local` stops with an error instead. Run `claude install` to switch to the native build.
-- Windows blocks PowerShell scripts by default. If you see "running scripts is disabled on this system", you can allow local scripts for your account with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. This changes a security setting, so check your organization's rules first.
+- Windows blocks PowerShell scripts by default, so your own PowerShell window needs step 3 of [Setup](#setup) before it can run `claude-local`.
 - Git Bash rewrites an argument that starts with `/` into a Windows path, so `claude-local -p "/local-agent ..."` arrives garbled there. Use PowerShell, or do not start the prompt with `/`.
 
 ## Troubleshooting
 
-See the table in [reference/worker.md](reference/worker.md#troubleshooting).
+**`claude-local.ps1 cannot be loaded because running scripts is disabled on this system`** in your PowerShell window: run the command from step 3 of [Setup](#setup). It applies right away. If it reports that a setting at a more specific scope overrides it, your organization sets the policy; ask your administrator.
+
+For everything else, see the table in [reference/worker.md](reference/worker.md#troubleshooting).
 
 ## License
 

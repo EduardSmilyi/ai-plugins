@@ -115,6 +115,7 @@ claude-local --worker edit --bg "<prompt>" --name local-<task>
 | Symptom | Check |
 | :--- | :--- |
 | `claude-local` not found | Start a new session with the plugin enabled. |
+| `claude-local.ps1 cannot be loaded because running scripts is disabled on this system` | Only the user's own PowerShell window is affected; Claude's PowerShell tool is not. The user runs `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once. It is a security setting: never change it yourself. |
 | `no settings found` | The user runs `/plugin configure local-agent`, then starts a new session. On Windows the setup hook needs Git for Windows. |
 | `local-worker-rules.md is missing` | Start a new session: the setup hook writes it. |
 | `usage: claude-local --worker read\|edit` | Give the mode right after `--worker`. |
